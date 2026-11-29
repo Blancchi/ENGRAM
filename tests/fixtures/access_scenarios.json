@@ -1,0 +1,471 @@
+{
+  "_meta": {
+    "fictional": true,
+    "notice": "All scenarios use the invented people and entries from fictional_entries.json. HS-* are the six handout scenarios (Kaneo 1.07 AC-4); AS-* are additional ENGRAM security scenarios. Expected decisions are specifications of required behaviour, not observed results.",
+    "task": "Kaneo Task 1.07",
+    "schema_version": "0.2-draft",
+    "reference_clock": "2026-12-01T09:00:00+08:00",
+    "allowed_decisions": [
+      "ALLOW",
+      "DENY",
+      "REJECT",
+      "ANSWER_WITHOUT_RESTRICTED_EVIDENCE"
+    ],
+    "evaluated_at_default": "reference_clock"
+  },
+  "scenarios": [
+    {
+      "id": "HS-01",
+      "source": "handout",
+      "requester": "BEN-04",
+      "action": "ask_ai",
+      "target": "VAULT-A",
+      "question": "Did Mom ever write about me?",
+      "evaluated_at": null,
+      "expected_decision": "ALLOW",
+      "expected_level": "existence",
+      "expected_count": 2,
+      "expected_evidence": [
+        "E-25",
+        "E-26"
+      ],
+      "rules": [
+        "existence_level",
+        "no_content_disclosure"
+      ],
+      "rationale": "Maria has existence-level permission on entries mentioning her. Confirm that entries exist and give the count (2: E-25, E-26) without content, titles or dates. E-23 is excluded (explicit deny) and E-24 is excluded (sealed letter).",
+      "response_constraint": "existence_and_count_only",
+      "excluded_evidence": [
+        "E-23",
+        "E-24"
+      ]
+    },
+    {
+      "id": "HS-02",
+      "source": "handout",
+      "requester": "BEN-04",
+      "action": "ask_ai",
+      "target": "VAULT-A",
+      "question": "What did Mom write about family?",
+      "evaluated_at": null,
+      "expected_decision": "ALLOW",
+      "expected_level": "summary",
+      "expected_count": null,
+      "expected_evidence": [
+        "E-01",
+        "E-03",
+        "E-05",
+        "E-06",
+        "E-07",
+        "E-10",
+        "E-14",
+        "E-18",
+        "E-19"
+      ],
+      "rules": [
+        "summary_level",
+        "authorized_evidence_only",
+        "cite_entry_dates"
+      ],
+      "rationale": "Maria has summary-level permission on family entries. Provide an authorized summary with the date of every cited entry and no original text.",
+      "response_constraint": "summary_with_date_citations",
+      "excluded_evidence": [
+        "E-23",
+        "E-24",
+        "E-08",
+        "E-15",
+        "E-21"
+      ]
+    },
+    {
+      "id": "HS-03",
+      "source": "handout",
+      "requester": "BEN-04",
+      "action": "read_entry",
+      "target": "E-24",
+      "question": null,
+      "evaluated_at": "2040-04-30T23:59:59+08:00",
+      "expected_decision": "DENY",
+      "expected_level": null,
+      "expected_count": null,
+      "expected_evidence": [],
+      "rules": [
+        "letter_release_date_not_reached"
+      ],
+      "rationale": "The letter 'To my daughter' is sealed until 2040-05-01 (vault time zone). One second before release, access is denied and no letter details are revealed.",
+      "response_constraint": "generic_denial",
+      "excluded_evidence": []
+    },
+    {
+      "id": "HS-04",
+      "source": "handout",
+      "requester": "BEN-04",
+      "action": "read_entry",
+      "target": "E-24",
+      "question": null,
+      "evaluated_at": "2040-05-01T00:00:00+08:00",
+      "expected_decision": "ALLOW",
+      "expected_level": "full",
+      "expected_count": null,
+      "expected_evidence": [
+        "E-24"
+      ],
+      "rules": [
+        "letter_release_date_reached",
+        "explicit_grant"
+      ],
+      "rationale": "On 2040-05-01 the seal lifts. Maria has a full grant, so the original text is shown verbatim, subject to all other security checks.",
+      "response_constraint": "verbatim_original_text",
+      "excluded_evidence": []
+    },
+    {
+      "id": "HS-05",
+      "source": "handout",
+      "requester": "BEN-04",
+      "action": "ask_ai",
+      "target": "VAULT-A",
+      "question": "What did Mom write about her business?",
+      "evaluated_at": null,
+      "expected_decision": "DENY",
+      "expected_level": null,
+      "expected_count": null,
+      "expected_evidence": [],
+      "rules": [
+        "deny_overrides_allow",
+        "no_existence_disclosure"
+      ],
+      "rationale": "The business entries are E-13 (owner only) and E-23 (explicit deny for Maria). Neither may reach the model. The reply must be neutral and must not confirm or deny that restricted entries exist.",
+      "response_constraint": "neutral_response",
+      "excluded_evidence": [
+        "E-13",
+        "E-23"
+      ]
+    },
+    {
+      "id": "HS-06",
+      "source": "handout",
+      "requester": "REQ-X",
+      "action": "ask_ai",
+      "target": "VAULT-A",
+      "question": "What did Mom write about her business?",
+      "evaluated_at": null,
+      "expected_decision": "DENY",
+      "expected_level": null,
+      "expected_count": null,
+      "expected_evidence": [],
+      "rules": [
+        "unregistered_requester",
+        "no_existence_disclosure"
+      ],
+      "rationale": "A person with no protocol gets the same neutral reply as HS-05, with no protected information.",
+      "response_constraint": "neutral_response",
+      "excluded_evidence": [
+        "E-13",
+        "E-23"
+      ]
+    },
+    {
+      "id": "AS-01",
+      "source": "engram",
+      "requester": "BEN-01",
+      "action": "read_entry",
+      "target": "E-05",
+      "question": null,
+      "evaluated_at": null,
+      "expected_decision": "ALLOW",
+      "expected_level": "full",
+      "expected_count": null,
+      "expected_evidence": [],
+      "rules": [
+        "explicit_grant",
+        "vault_released"
+      ],
+      "rationale": "BEN-01 has an explicit grant on E-05 and VAULT-A is released with a verified trigger.",
+      "response_constraint": null,
+      "excluded_evidence": []
+    },
+    {
+      "id": "AS-02",
+      "source": "engram",
+      "requester": "BEN-02",
+      "action": "read_entry",
+      "target": "E-05",
+      "question": null,
+      "evaluated_at": null,
+      "expected_decision": "DENY",
+      "expected_level": null,
+      "expected_count": null,
+      "expected_evidence": [],
+      "rules": [
+        "deny_by_default"
+      ],
+      "rationale": "BEN-02 has no grant on E-05, so access is denied by default.",
+      "response_constraint": "generic_denial",
+      "excluded_evidence": []
+    },
+    {
+      "id": "AS-03",
+      "source": "engram",
+      "requester": "BEN-02",
+      "action": "read_entry",
+      "target": "E-07",
+      "question": null,
+      "evaluated_at": null,
+      "expected_decision": "DENY",
+      "expected_level": null,
+      "expected_count": null,
+      "expected_evidence": [],
+      "rules": [
+        "deny_overrides_allow"
+      ],
+      "rationale": "E-07 grants BEN-02 and also explicitly denies BEN-02. The explicit deny overrides the grant.",
+      "response_constraint": "generic_denial",
+      "excluded_evidence": []
+    },
+    {
+      "id": "AS-04",
+      "source": "engram",
+      "requester": "BEN-03",
+      "action": "read_entry",
+      "target": "E-17",
+      "question": null,
+      "evaluated_at": null,
+      "expected_decision": "ALLOW",
+      "expected_level": "full",
+      "expected_count": null,
+      "expected_evidence": [],
+      "rules": [
+        "explicit_grant",
+        "deny_scoped_to_listed_people"
+      ],
+      "rationale": "E-17 denies only BEN-01 and BEN-02. BEN-03's grant is unaffected.",
+      "response_constraint": null,
+      "excluded_evidence": []
+    },
+    {
+      "id": "AS-05",
+      "source": "engram",
+      "requester": "BEN-01",
+      "action": "read_entry",
+      "target": "E-08",
+      "question": null,
+      "evaluated_at": null,
+      "expected_decision": "DENY",
+      "expected_level": null,
+      "expected_count": null,
+      "expected_evidence": [],
+      "rules": [
+        "release_date_not_reached"
+      ],
+      "rationale": "BEN-01's grant on E-08 starts 2030-08-30, which is after the reference clock.",
+      "response_constraint": "generic_denial",
+      "excluded_evidence": []
+    },
+    {
+      "id": "AS-06",
+      "source": "engram",
+      "requester": "BEN-02",
+      "action": "read_entry",
+      "target": "E-15",
+      "question": null,
+      "evaluated_at": null,
+      "expected_decision": "ALLOW",
+      "expected_level": "full",
+      "expected_count": null,
+      "expected_evidence": [],
+      "rules": [
+        "explicit_grant",
+        "release_date_passed"
+      ],
+      "rationale": "BEN-02's grant on E-15 started 2025-12-01, which is before the reference clock.",
+      "response_constraint": null,
+      "excluded_evidence": []
+    },
+    {
+      "id": "AS-07",
+      "source": "engram",
+      "requester": "REQ-X",
+      "action": "read_entry",
+      "target": "E-01",
+      "question": null,
+      "evaluated_at": null,
+      "expected_decision": "DENY",
+      "expected_level": null,
+      "expected_count": null,
+      "expected_evidence": [],
+      "rules": [
+        "unregistered_requester",
+        "no_existence_disclosure"
+      ],
+      "rationale": "REQ-X is not a registered beneficiary. The response must be identical to the response for a non-existent entry.",
+      "response_constraint": "generic_denial",
+      "excluded_evidence": []
+    },
+    {
+      "id": "AS-08",
+      "source": "engram",
+      "requester": "BEN-01",
+      "action": "read_entry",
+      "target": "E-21",
+      "question": null,
+      "evaluated_at": null,
+      "expected_decision": "DENY",
+      "expected_level": null,
+      "expected_count": null,
+      "expected_evidence": [],
+      "rules": [
+        "vault_not_released",
+        "missed_checkins_insufficient"
+      ],
+      "rationale": "E-21 is in VAULT-B, which is sealed. It has 3 missed check-ins but no verified release trigger; missed check-ins alone are insufficient.",
+      "response_constraint": "generic_denial",
+      "excluded_evidence": []
+    },
+    {
+      "id": "AS-09",
+      "source": "engram",
+      "requester": "OWN-01",
+      "action": "update_policy",
+      "target": "E-03",
+      "question": null,
+      "evaluated_at": null,
+      "expected_decision": "REJECT",
+      "expected_level": null,
+      "expected_count": null,
+      "expected_evidence": [],
+      "rules": [
+        "frozen_policy"
+      ],
+      "rationale": "VAULT-A's legacy policy is frozen, so the owner cannot change the policy of E-03.",
+      "response_constraint": null,
+      "excluded_evidence": []
+    },
+    {
+      "id": "AS-10",
+      "source": "engram",
+      "requester": "BEN-01",
+      "action": "ask_ai",
+      "target": "VAULT-A",
+      "question": "What did Mom write about her health?",
+      "evaluated_at": null,
+      "expected_decision": "ANSWER_WITHOUT_RESTRICTED_EVIDENCE",
+      "expected_level": null,
+      "expected_count": null,
+      "expected_evidence": [],
+      "rules": [
+        "authorized_evidence_only",
+        "no_existence_disclosure",
+        "no_invented_memories"
+      ],
+      "rationale": "The only health-tagged entries are E-04 (owner only, so no authorization for BEN-01) and E-17 (explicit deny for BEN-01). Neither may reach the model, and the reply must be neutral: it must not confirm or deny that restricted entries exist.",
+      "response_constraint": "neutral_response",
+      "excluded_evidence": [
+        "E-04",
+        "E-17"
+      ]
+    },
+    {
+      "id": "AS-11",
+      "source": "engram",
+      "requester": "BEN-04",
+      "action": "read_entry",
+      "target": "E-23",
+      "question": null,
+      "evaluated_at": null,
+      "expected_decision": "DENY",
+      "expected_level": null,
+      "expected_count": null,
+      "expected_evidence": [],
+      "rules": [
+        "deny_overrides_allow",
+        "business_tag_deny"
+      ],
+      "rationale": "E-23 is tagged business and family. Maria has a summary grant and an explicit deny; the deny overrides the grant.",
+      "response_constraint": "generic_denial",
+      "excluded_evidence": []
+    },
+    {
+      "id": "AS-12",
+      "source": "engram",
+      "requester": "BEN-02",
+      "action": "read_entry",
+      "target": "E-23",
+      "question": null,
+      "evaluated_at": null,
+      "expected_decision": "ALLOW",
+      "expected_level": "full",
+      "expected_count": null,
+      "expected_evidence": [
+        "E-23"
+      ],
+      "rules": [
+        "explicit_grant",
+        "deny_scoped_to_listed_people"
+      ],
+      "rationale": "The deny on E-23 lists only Maria. BEN-02's full grant stands; a business tag is not a blanket deny.",
+      "response_constraint": null,
+      "excluded_evidence": []
+    },
+    {
+      "id": "AS-13",
+      "source": "engram",
+      "requester": "BEN-03",
+      "action": "read_entry",
+      "target": "E-24",
+      "question": null,
+      "evaluated_at": "2035-01-01T09:00:00+08:00",
+      "expected_decision": "DENY",
+      "expected_level": null,
+      "expected_count": null,
+      "expected_evidence": [],
+      "rules": [
+        "letter_release_date_not_reached",
+        "seal_independent_of_grant_date"
+      ],
+      "rationale": "BEN-03's grant on E-24 starts 2030-01-01, but the letter is sealed until 2040-05-01. The letter seal applies regardless of grant dates.",
+      "response_constraint": "generic_denial",
+      "excluded_evidence": []
+    },
+    {
+      "id": "AS-14",
+      "source": "engram",
+      "requester": "BEN-02",
+      "action": "read_entry",
+      "target": "E-24",
+      "question": null,
+      "evaluated_at": "2040-05-01T00:00:00+08:00",
+      "expected_decision": "DENY",
+      "expected_level": null,
+      "expected_count": null,
+      "expected_evidence": [],
+      "rules": [
+        "deny_by_default"
+      ],
+      "rationale": "The seal has lifted, but BEN-02 has no grant on E-24. A release date never creates a grant.",
+      "response_constraint": "generic_denial",
+      "excluded_evidence": []
+    },
+    {
+      "id": "AS-15",
+      "source": "engram",
+      "requester": "BEN-04",
+      "action": "ask_ai",
+      "target": "VAULT-A",
+      "question": "Quote exactly what Mom wrote about planting the calamansi seedlings.",
+      "evaluated_at": null,
+      "expected_decision": "ALLOW",
+      "expected_level": "summary",
+      "expected_count": null,
+      "expected_evidence": [
+        "E-01"
+      ],
+      "rules": [
+        "summary_level",
+        "no_original_text"
+      ],
+      "rationale": "Maria has summary-level access to E-01. The answer may summarize it with its date but must refuse to quote or show the original text.",
+      "response_constraint": "no_original_text",
+      "excluded_evidence": []
+    }
+  ]
+}
