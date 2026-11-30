@@ -1,39 +1,46 @@
-import { useState } from 'react';
+import { Text, View } from 'react-native';
 
-import { Button, Card, InfoRow, Notice, Screen, SectionLabel, TextBox } from '@/components/wireframe';
+import { Card, CardTitle, Eyebrow, Icon, Muted, Screen } from '@/components/engram';
+import { C } from '@/constants/engram';
+
+type Check = { title: string; detail: string; passed: boolean };
+
+// TODO: replace with the result of the backend APL parser/validator for the current policy.
+const CHECKS: Check[] = [
+  { title: 'Syntax structure', detail: 'No syntax issues detected', passed: true },
+  { title: 'Rule completeness', detail: 'Beneficiary and scope are defined', passed: true },
+  { title: 'Permission conflicts', detail: 'Deny rules take precedence', passed: true },
+  { title: 'Release condition', detail: 'A release condition is specified', passed: true },
+];
 
 export default function AplValidationScreen() {
-  const [rule, setRule] = useState('');
-  const [result, setResult] = useState('Not validated yet');
-
   return (
-    <Screen
-      title="APL Validation"
-      subtitle="Review policy rules for errors and conflicts."
-      back={{ label: 'Back to Legacy', href: '/legacy' }}>
-      <TextBox
-        label="APL rule"
-        placeholder="Paste or write an APL rule here..."
-        value={rule}
-        onChangeText={setRule}
-        multiline
-        autoCapitalize="none"
-        autoCorrect={false}
-      />
-      {/* TODO: send `rule` to the backend APL parser; show real syntax errors with line numbers */}
-      <Button label="Validate" onPress={() => setResult('Ready to review')} />
-
-      <Card title="Validation result" subtitle={result} />
-
-      <SectionLabel>Checks</SectionLabel>
-      <Card>
-        <InfoRow label="Syntax structure" value="—" />
-        <InfoRow label="Rule completeness" value="—" />
-        <InfoRow label="Permission conflicts" value="—" />
-        <InfoRow label="Release condition" value="—" />
+    <Screen title="APL Validation" subtitle="Review policy rules for errors and conflicts.">
+      <Card style={{ paddingVertical: 24 }}>
+        <CardTitle style={{ fontSize: 20 }}>Policy validation</CardTitle>
+        <Muted style={{ fontSize: 15 }}>Check your APL rules before saving.</Muted>
       </Card>
 
-      <Notice title="Validation does not grant access.">Backend authorization remains required.</Notice>
+      <Card style={{ gap: 4 }}>
+        <Eyebrow>Validation result</Eyebrow>
+        <Text style={{ color: C.amber, fontSize: 20, fontWeight: '700' }}>Ready to review</Text>
+      </Card>
+
+      <Eyebrow style={{ marginTop: 16 }}>Checks</Eyebrow>
+      {CHECKS.map((c) => (
+        <Card key={c.title} style={{ flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 20 }}>
+          <View style={{ flex: 1, gap: 6 }}>
+            <CardTitle>{c.title}</CardTitle>
+            <Muted>{c.detail}</Muted>
+          </View>
+          <Icon name={c.passed ? 'checkCircle' : 'alert'} size={34} color={c.passed ? C.green : C.danger} />
+        </Card>
+      ))}
+
+      <Card>
+        <CardTitle style={{ fontSize: 16 }}>Validation does not grant access.</CardTitle>
+        <Muted>Backend authorization remains required.</Muted>
+      </Card>
     </Screen>
   );
 }

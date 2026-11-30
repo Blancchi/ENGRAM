@@ -1,9 +1,9 @@
 import { router } from 'expo-router';
 import { useState } from 'react';
-import { Pressable, Text, View } from 'react-native';
+import { Pressable, StyleSheet, Text, View } from 'react-native';
 
-import { Button, AuthScreen, TextBox } from '@/components/wireframe';
-import { WF } from '@/constants/wireframe';
+import { AuthButton, AuthInput, AuthScreen } from '@/components/engram';
+import { C } from '@/constants/engram';
 
 export default function SignupScreen() {
   const [name, setName] = useState('');
@@ -13,18 +13,25 @@ export default function SignupScreen() {
 
   return (
     <AuthScreen>
-      <TextBox placeholder="Name" value={name} onChangeText={setName} />
-      <TextBox placeholder="Email" value={email} onChangeText={setEmail} keyboardType="email-address" autoCapitalize="none" />
-      <TextBox placeholder="Username" value={username} onChangeText={setUsername} autoCapitalize="none" />
-      <TextBox placeholder="Password" value={password} onChangeText={setPassword} secureTextEntry />
-      {/* TODO: call the backend register endpoint */}
-      <Button label="Create Account" onPress={() => router.replace('/home')} />
-      <View style={{ alignItems: 'center', gap: 4, marginTop: 8 }}>
-        <Text style={{ color: WF.gray700 }}>Already have account?</Text>
+      <AuthInput placeholder="Name" value={name} onChangeText={setName} />
+      <AuthInput placeholder="Email" value={email} onChangeText={setEmail} keyboardType="email-address" autoCapitalize="none" />
+      <AuthInput placeholder="Username" value={username} onChangeText={setUsername} autoCapitalize="none" />
+      <AuthInput placeholder="Password" value={password} onChangeText={setPassword} secureTextEntry />
+      <View style={{ height: 24 }} />
+      {/* Next step: "What is ENGRAM?" acknowledgment, then the account is created. */}
+      <AuthButton label="Create Account" onPress={() => router.push('/welcome')} />
+      <View style={styles.footer}>
+        <Text style={styles.prompt}>Already have account?</Text>
         <Pressable onPress={() => router.replace('/login')}>
-          <Text style={{ color: WF.black, fontWeight: '800', textDecorationLine: 'underline' }}>Login</Text>
+          <Text style={styles.cta}>Login</Text>
         </Pressable>
       </View>
     </AuthScreen>
   );
 }
+
+const styles = StyleSheet.create({
+  footer: { alignItems: 'center', gap: 2, marginTop: 14 },
+  prompt: { color: '#5F6A85', fontWeight: '800', fontSize: 15 },
+  cta: { color: C.linkBlue, fontWeight: '900', fontSize: 19 },
+});

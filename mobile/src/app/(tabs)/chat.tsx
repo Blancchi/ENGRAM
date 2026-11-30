@@ -1,101 +1,179 @@
 import { useState } from 'react';
-import { KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
-import { SafeAreaView } from 'react-native-safe-area-context';
+import { Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
 
-import { AppHeader, Button, ListRow, SectionLabel, TextBox } from '@/components/wireframe';
-import { WF, WFRadius, WFSpace } from '@/constants/wireframe';
+import { BotAvatar, Eyebrow, Gradient, Icon, ListCard, Pill, Screen, SectionHeader } from '@/components/engram';
+import { C } from '@/constants/engram';
 
-type Message = { id: number; role: 'user' | 'assistant'; text: string };
+type Source = { title: string; date: string };
+type Message = { id: number; role: 'user' | 'assistant'; text: string; checked?: boolean; sources?: Source[] };
+
+const INTRO: Message = {
+  id: 0,
+  role: 'assistant',
+  text: 'I can help you explore memories saved in your diary. I’ll use only entries you are authorized to access and show their sources.',
+};
 
 const SUGGESTIONS = ['What were my goals this year?', 'What lessons did I save?'];
 
+function AssistantBubble({ message }: { message: Message }) {
+  return (
+    <View style={styles.assistantRow}>
+      <BotAvatar size={50} />
+      <View style={styles.assistantBubble}>
+        <Text style={styles.who}>ENGRAM</Text>
+        <Text style={styles.msg}>{message.text}</Text>
+        <View style={{ marginTop: 8 }}>
+          <Pill tone="cyan" label={message.id === 0 ? 'Memory-aware chat' : 'Access-checked answer'} />
+        </View>
+      </View>
+    </View>
+  );
+}
+
 export default function ChatScreen() {
   const [input, setInput] = useState('');
-  const [messages, setMessages] = useState<Message[]>([
-    {
-      id: 0,
-      role: 'assistant',
-      text: 'I can help you explore memories saved in your diary. I will use only entries you are authorized to access and show their sources.',
-    },
-  ]);
+  const [messages, setMessages] = useState<Message[]>([INTRO]);
 
-  const send = () => {
-    const text = input.trim();
+  const send = (raw = input) => {
+    const text = raw.trim();
     if (!text) return;
-    // TODO: send `text` to the backend AI Memory Assistant; show the access-checked answer + dated sources
+    // TODO: send `text` to the backend AI Memory Assistant. The backend authorizes entries
+    // first; only the access-checked answer and its dated sources come back here.
     setMessages((m) => [
       ...m,
       { id: m.length, role: 'user', text },
-      { id: m.length + 1, role: 'assistant', text: 'Answer placeholder. The backend is not connected yet.' },
+      {
+        id: m.length + 1,
+        role: 'assistant',
+        text: 'The AI Memory Assistant is not connected yet. Once it is, answers will cite only entries you are authorized to access.',
+        sources: [],
+      },
     ]);
     setInput('');
   };
 
-  const answered = messages.length > 1;
+  const latestSources = [...messages].reverse().find((m) => m.sources)?.sources;
 
   return (
-    <SafeAreaView style={styles.safe} edges={['top']}>
-      <KeyboardAvoidingView style={styles.flex} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
-        <ScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
-          <AppHeader />
-          <Text style={styles.title}>AI Chat</Text>
-          <Text style={styles.subtitle}>Talk with your personal memory companion.</Text>
-
-          {messages.map((m) => (
-            <View key={m.id} style={[styles.bubble, m.role === 'user' ? styles.user : styles.assistant]}>
-              {m.role === 'assistant' ? <Text style={styles.who}>ENGRAM</Text> : null}
-              <Text style={[styles.msg, m.role === 'user' && styles.msgUser]}>{m.text}</Text>
-              {m.role === 'assistant' && m.id > 0 ? <Text style={styles.tag}>Access-checked answer</Text> : null}
-            </View>
-          ))}
-
-          {answered ? (
-            <>
-              <SectionLabel>Authorized sources</SectionLabel>
-              <ListRow
-                title="My favorite family tradition"
-                subtitle="Nov 18, 2026 · Diary entry"
-                href="/authorized-source"
-              />
-            </>
-          ) : (
-            <>
-              <SectionLabel>Try asking</SectionLabel>
-              {SUGGESTIONS.map((q) => (
-                <Pressable key={q} onPress={() => setInput(q)} style={styles.suggestion}>
-                  <Text style={styles.suggestionText}>{q}</Text>
-                </Pressable>
-              ))}
-            </>
-          )}
-        </ScrollView>
-
-        <View style={styles.composer}>
-          <View style={styles.flex}>
-            <TextBox placeholder="Ask ENGRAM about your memories..." value={input} onChangeText={setInput} onSubmitEditing={send} />
+    <Screen
+      title="AI Chat"
+      subtitle="Talk with your personal memory companion."
+      showProfile={false}
+      titleAside={<BotAvatar size={72} />}
+      footer={
+        <View style={styles.composerWrap}>
+          <View style={styles.composer}>
+            <TextInput
+              placeholder="Ask ENGRAM about your memories..."
+              placeholderTextColor={C.textMuted}
+              value={input}
+              onChangeText={setInput}
+              onSubmitEditing={() => send()}
+              returnKeyType="send"
+              style={styles.composerInput}
+            />
+            <Pressable accessibilityLabel="Send" onPress={() => send()}>
+              <Gradient style={styles.sendBtn}>
+                <Icon name="send" size={20} color="#FFFFFF" />
+              </Gradient>
+            </Pressable>
           </View>
-          <Button label="Send" onPress={send} style={styles.sendBtn} />
         </View>
-      </KeyboardAvoidingView>
-    </SafeAreaView>
+      }>
+      <View style={styles.convBar}>
+        <Pressable onPress={() => setMessages([INTRO])} style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
+          <Icon name="plus" size={18} color={C.textSoft} />
+          <Text style={{ color: C.textSoft, fontSize: 14 }}>New conversation</Text>
+        </Pressable>
+        {/* TODO: conversation history */}
+        <Text style={{ color: C.cyan, fontSize: 14 }}>History</Text>
+      </View>
+
+      <Eyebrow style={{ marginTop: 8 }}>Today</Eyebrow>
+
+      {messages.map((m) =>
+        m.role === 'user' ? (
+          <View key={m.id} style={styles.userBubble}>
+            <Text style={styles.msgUser}>{m.text}</Text>
+          </View>
+        ) : (
+          <AssistantBubble key={m.id} message={m} />
+        ),
+      )}
+
+      {messages.length === 1 ? (
+        <>
+          <Text style={[styles.who, { fontSize: 18, marginTop: 12 }]}>Try asking</Text>
+          {SUGGESTIONS.map((q) => (
+            <Pressable key={q} onPress={() => send(q)} style={styles.suggestion}>
+              <Text style={styles.suggestionText}>{q}</Text>
+            </Pressable>
+          ))}
+        </>
+      ) : null}
+
+      {latestSources ? (
+        <>
+          <SectionHeader action={{ label: `${latestSources.length} entries found` }}>Authorized sources</SectionHeader>
+          {latestSources.map((src) => (
+            <ListCard key={src.title} icon="doc" title={src.title} subtitle={`${src.date} · Diary entry`} href="/authorized-source" />
+          ))}
+        </>
+      ) : null}
+    </Screen>
   );
 }
 
 const styles = StyleSheet.create({
-  flex: { flex: 1 },
-  safe: { flex: 1, backgroundColor: WF.white },
-  content: { padding: WFSpace.md, gap: WFSpace.md },
-  title: { fontSize: 30, fontWeight: '800', color: WF.black },
-  subtitle: { fontSize: 15, color: WF.gray700, marginTop: -WFSpace.sm },
-  bubble: { borderWidth: 1.5, borderRadius: WFRadius.lg, padding: WFSpace.md, gap: 6, maxWidth: '88%' },
-  user: { alignSelf: 'flex-end', backgroundColor: WF.black, borderColor: WF.black },
-  assistant: { alignSelf: 'flex-start', backgroundColor: WF.gray100, borderColor: WF.gray300 },
-  who: { fontSize: 12, fontWeight: '800', letterSpacing: 1, color: WF.gray700 },
-  msg: { fontSize: 15, lineHeight: 22, color: WF.gray900 },
-  msgUser: { color: WF.white },
-  tag: { fontSize: 12, fontWeight: '700', color: WF.gray700 },
-  suggestion: { borderWidth: 1.5, borderColor: WF.gray300, borderRadius: WFRadius.md, padding: WFSpace.md },
-  suggestionText: { color: WF.gray700 },
-  composer: { flexDirection: 'row', alignItems: 'center', gap: WFSpace.sm, padding: WFSpace.md, borderTopWidth: 1.5, borderTopColor: WF.gray300, backgroundColor: WF.white },
-  sendBtn: { paddingHorizontal: WFSpace.md },
+  convBar: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+    borderWidth: 1,
+    borderColor: C.cardBorder,
+    backgroundColor: C.card,
+    borderRadius: 14,
+    paddingVertical: 12,
+    paddingHorizontal: 18,
+  },
+  userBubble: {
+    alignSelf: 'flex-end',
+    maxWidth: '80%',
+    backgroundColor: '#2A2B5E',
+    borderWidth: 1,
+    borderColor: '#5A4FC0',
+    borderRadius: 16,
+    paddingVertical: 16,
+    paddingHorizontal: 18,
+  },
+  msgUser: { color: '#FFFFFF', fontSize: 15, lineHeight: 22 },
+  assistantRow: { flexDirection: 'row', gap: 14, alignItems: 'flex-start' },
+  assistantBubble: {
+    flex: 1,
+    backgroundColor: C.card,
+    borderWidth: 1,
+    borderColor: C.cardBorder,
+    borderRadius: 16,
+    padding: 18,
+    gap: 6,
+  },
+  who: { color: '#FFFFFF', fontWeight: '700', fontSize: 14 },
+  msg: { color: C.textMuted, fontSize: 14, lineHeight: 24 },
+  suggestion: { borderWidth: 1, borderColor: C.cardBorder, backgroundColor: C.card, borderRadius: 14, padding: 16 },
+  suggestionText: { color: C.textMuted, fontSize: 14 },
+  composerWrap: { paddingHorizontal: 20, paddingTop: 8, paddingBottom: 40, backgroundColor: 'transparent' },
+  composer: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 10,
+    borderWidth: 1,
+    borderColor: '#3A4675',
+    backgroundColor: C.card,
+    borderRadius: 18,
+    paddingLeft: 18,
+    paddingRight: 12,
+    minHeight: 72,
+  },
+  composerInput: { flex: 1, color: '#FFFFFF', fontSize: 14 },
+  sendBtn: { width: 44, height: 44, borderRadius: 22, alignItems: 'center', justifyContent: 'center' },
 });
