@@ -766,14 +766,23 @@ export function RingAvatar({ size = 64 }: { size?: number }) {
   );
 }
 
-/** ENGRAM assistant avatar (robot) shown in chat. */
+const BOT_IMAGE = require('@/assets/images/engram-bot.png');
+
+/** ENGRAM assistant avatar (robot mascot) shown in chat: head and chest inside a gradient ring. */
 export function BotAvatar({ size = 48 }: { size?: number }) {
+  const inner = size - 6;
   return (
     <Gradient
       gradient={G.primaryDiag}
       style={{ width: size, height: size, borderRadius: size / 2, alignItems: 'center', justifyContent: 'center' }}>
-      <View style={{ width: size - 6, height: size - 6, borderRadius: size, backgroundColor: '#1B2A6B', alignItems: 'center', justifyContent: 'center' }}>
-        <Icon name="robot" size={size * 0.6} color="#E9F3FF" />
+      <View style={{ width: inner, height: inner, borderRadius: inner / 2, backgroundColor: '#1B2A6B', overflow: 'hidden' }}>
+        {/* Source is 600x900 (2:3). Scale it so the head (top half of the image) fills the circle. */}
+        <Image
+          source={BOT_IMAGE}
+          accessibilityLabel="ENGRAM assistant"
+          contentFit="contain"
+          style={{ position: 'absolute', width: inner * 1.08, height: inner * 1.62, left: -inner * 0.04, top: inner * 0.08 }}
+        />
       </View>
     </Gradient>
   );

@@ -1,8 +1,8 @@
-import { router, useLocalSearchParams } from 'expo-router';
+import { useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
 import { Text, TextInput } from 'react-native';
 
-import { Button, Card, CardTitle, ChipGroup, ErrorCard, GradientBorder, Muted, Row, Screen, SelectField, TextBox, s } from '@/components/engram';
+import { Button, Card, CardTitle, ChipGroup, ErrorCard, GradientBorder, Muted, Row, Screen, SelectField, TextBox, s, goBack } from '@/components/engram';
 import { C, G } from '@/constants/engram';
 
 const CATEGORIES = ['Life advice', 'Values', 'Traditions'] as const;
@@ -18,7 +18,7 @@ export default function CreateLegacyLessonScreen() {
   const save = () => {
     // TODO: save the lesson through the backend (original preserved); on failure call setSaveError(true)
     setSaveError(false);
-    router.back();
+    goBack('/legacy');
   };
 
   return (
@@ -47,7 +47,7 @@ export default function CreateLegacyLessonScreen() {
         <>
           <ErrorCard title="Unable to save lesson" message="Something went wrong while saving your legacy lesson. Please try again." />
           <Row gap={14} style={{ paddingHorizontal: 20 }}>
-            <Button label="Cancel" variant="outline" onPress={() => router.back()} style={{ flex: 1 }} />
+            <Button label="Cancel" variant="outline" onPress={() => goBack('/legacy')} style={{ flex: 1 }} />
             <Button label="Save legacy lesson" onPress={save} style={{ flex: 1.3 }} size="md" />
           </Row>
         </>
