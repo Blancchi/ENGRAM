@@ -1,31 +1,45 @@
-import { Text } from 'react-native';
+import { Text, View } from 'react-native';
 
-import { Avatar, Button, Card, Screen, SectionLabel } from '@/components/wireframe';
+import { Button, Card, CardTitle, Eyebrow, Muted, Screen } from '@/components/engram';
+import { C } from '@/constants/engram';
+
+type Scope = { title: string; detail: string; status: 'pending' | 'denied' };
+
+// Fictional sample beneficiary/policy until the backend policy endpoints exist.
+const SCOPES: Scope[] = [
+  { title: 'Family memories', detail: 'Summary only • May 1, 2040 or later', status: 'pending' },
+  { title: 'Letter to my daughter', detail: 'Original text • May 1, 2040 or later', status: 'pending' },
+  { title: 'Business memories', detail: 'Explicitly denied • No content is revealed', status: 'denied' },
+];
 
 export default function BeneficiaryAccessScreen() {
   return (
-    <Screen
-      title="Beneficiary Access"
-      subtitle="Review permissions before sharing any memory."
-      back={{ label: 'Back to Legacy', href: '/legacy' }}>
-      <Card>
-        <Avatar size={48} />
-        <Text style={{ fontSize: 18, fontWeight: '800' }}>Maria S.</Text>
-        <Text style={{ color: '#555555' }}>Daughter • Invited beneficiary</Text>
+    <Screen title="Beneficiary Access" subtitle="Review permissions before sharing any memory.">
+      <Card style={{ flexDirection: 'row', alignItems: 'center', gap: 20, paddingVertical: 24 }}>
+        <Text style={{ color: '#FFFFFF', fontSize: 22, width: 40, textAlign: 'center' }}>M</Text>
+        <View style={{ flex: 1, gap: 6 }}>
+          <CardTitle style={{ fontSize: 21 }}>Maria S.</CardTitle>
+          <Muted style={{ fontSize: 15 }}>Daughter • Invited beneficiary</Muted>
+        </View>
       </Card>
 
-      <Card title="Access status" subtitle="Waiting for release" />
-
-      <SectionLabel>Authorized scopes</SectionLabel>
-      <Card title="Family memories" subtitle="Summary only • May 1, 2040 or later">
-        <Text style={{ fontWeight: '700' }}>NOT YET RELEASED</Text>
+      <Card style={{ gap: 4 }}>
+        <Eyebrow>Access status</Eyebrow>
+        <Text style={{ color: C.amber, fontSize: 20, fontWeight: '700' }}>Waiting for release</Text>
       </Card>
-      <Card title="Letter to my daughter" subtitle="Original text • May 1, 2040 or later">
-        <Text style={{ fontWeight: '700' }}>NOT YET RELEASED</Text>
-      </Card>
-      <Card title="Business memories" subtitle="Explicitly denied • No content is revealed" />
 
-      <Button label="Review access policy" href="/access-rule" />
+      <Eyebrow style={{ marginTop: 16 }}>Authorized scopes</Eyebrow>
+      {SCOPES.map((sc) => (
+        <Card key={sc.title} tone={sc.status === 'denied' ? 'danger' : 'cyan'} style={{ gap: 10, paddingVertical: 22 }}>
+          <CardTitle style={{ fontSize: 21 }}>{sc.title}</CardTitle>
+          <Muted style={[{ fontSize: 15 }, sc.status === 'denied' && { color: '#F27BA8' }]}>{sc.detail}</Muted>
+          {sc.status === 'pending' ? (
+            <Text style={{ color: C.cyan, fontWeight: '800', marginTop: 10 }}>NOT YET RELEASED</Text>
+          ) : null}
+        </Card>
+      ))}
+
+      <Button label="Review access policy" href="/access-rule" style={{ marginTop: 16 }} />
     </Screen>
   );
 }

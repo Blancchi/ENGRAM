@@ -1,9 +1,18 @@
+import { Image } from 'expo-image';
 import { router } from 'expo-router';
 import { useState } from 'react';
-import { Pressable, Text, View } from 'react-native';
+import { Pressable, StyleSheet, Text, View } from 'react-native';
 
-import { Button, AuthScreen, TextBox } from '@/components/wireframe';
-import { WF } from '@/constants/wireframe';
+import { AuthButton, AuthInput, AuthScreen } from '@/components/engram';
+import { C } from '@/constants/engram';
+
+function GoogleMark() {
+  return (
+    <View style={styles.gWrap}>
+      <Image source={require('@/assets/images/google-g.png')} style={styles.g} contentFit="contain" />
+    </View>
+  );
+}
 
 export default function LoginScreen() {
   const [username, setUsername] = useState('');
@@ -11,17 +20,28 @@ export default function LoginScreen() {
 
   return (
     <AuthScreen>
-      <TextBox placeholder="Username" value={username} onChangeText={setUsername} autoCapitalize="none" />
-      <TextBox placeholder="Password" value={password} onChangeText={setPassword} secureTextEntry />
+      <AuthInput placeholder="Username" value={username} onChangeText={setUsername} autoCapitalize="none" />
+      <AuthInput placeholder="Password" value={password} onChangeText={setPassword} secureTextEntry />
+      <View style={{ height: 8 }} />
       {/* TODO: call the backend login endpoint, store the session token */}
-      <Button label="Login" onPress={() => router.replace('/home')} />
-      <Button label="Continue with Google" variant="secondary" />
-      <View style={{ alignItems: 'center', gap: 4, marginTop: 8 }}>
-        <Text style={{ color: WF.gray700 }}>Don&apos;t have account?</Text>
+      <AuthButton label="Log in" onPress={() => router.replace('/home')} />
+      <View style={{ height: 8 }} />
+      {/* TODO: Google sign-in */}
+      <AuthButton label="Continue with Google" variant="outline" right={<GoogleMark />} />
+      <View style={styles.footer}>
+        <Text style={styles.prompt}>Don&apos;t have account?</Text>
         <Pressable onPress={() => router.push('/signup')}>
-          <Text style={{ color: WF.black, fontWeight: '800', textDecorationLine: 'underline' }}>Sign up</Text>
+          <Text style={styles.cta}>Sign up</Text>
         </Pressable>
       </View>
     </AuthScreen>
   );
 }
+
+const styles = StyleSheet.create({
+  footer: { alignItems: 'center', gap: 2, marginTop: 14 },
+  prompt: { color: '#5F6A85', fontWeight: '800', fontSize: 15 },
+  cta: { color: C.linkBlue, fontWeight: '900', fontSize: 19 },
+  gWrap: { width: 28, height: 28, borderRadius: 14, backgroundColor: '#FFFFFF', alignItems: 'center', justifyContent: 'center' },
+  g: { width: 18, height: 18 },
+});
