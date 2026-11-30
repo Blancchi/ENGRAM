@@ -1,8 +1,7 @@
-import { router } from 'expo-router';
 import { useState } from 'react';
 import { Pressable, Text } from 'react-native';
 
-import { Button, ChipGroup, Notice, Screen, TextBox, s } from '@/components/engram';
+import { Button, ChipGroup, Notice, Screen, TextBox, s, goBack } from '@/components/engram';
 import { C } from '@/constants/engram';
 
 const LEVELS = ['Existence', 'Summary', 'Full content'] as const;
@@ -27,8 +26,8 @@ export default function AccessRuleScreen() {
       <Notice title="Deny rules take priority">Access starts only after verified release.</Notice>
 
       {/* TODO: build the APL rule from these fields, validate it, and save it through the backend */}
-      <Button label="Save access rule" onPress={() => router.back()} style={{ marginTop: 24 }} />
-      <Pressable onPress={() => router.back()} style={{ alignItems: 'center', paddingVertical: 6 }}>
+      <Button label="Save access rule" onPress={() => goBack('/legacy')} style={{ marginTop: 24 }} />
+      <Pressable onPress={() => goBack('/legacy')} style={{ alignItems: 'center', paddingVertical: 6 }}>
         <Text style={{ color: C.textMuted, fontSize: 17 }}>Cancel</Text>
       </Pressable>
     </Screen>

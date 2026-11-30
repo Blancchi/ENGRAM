@@ -1,8 +1,8 @@
-import { router, useLocalSearchParams } from 'expo-router';
+import { useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
 import { Text, TextInput, View } from 'react-native';
 
-import { Button, ErrorCard, ListRow, Row, Screen, Segmented, TextBox, s } from '@/components/engram';
+import { Button, ErrorCard, ListRow, Row, Screen, Segmented, TextBox, s, goBack } from '@/components/engram';
 import { C } from '@/constants/engram';
 
 export default function DiaryEditorScreen() {
@@ -18,7 +18,7 @@ export default function DiaryEditorScreen() {
   const saveDraft = () => {
     // TODO: save the original entry through the backend (append-only); on failure call setSaveError(true)
     setSaveError(false);
-    router.back();
+    goBack('/diary');
   };
 
   return (

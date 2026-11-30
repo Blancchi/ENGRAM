@@ -1,8 +1,7 @@
-import { router } from 'expo-router';
 import { useState } from 'react';
 import { Pressable, Text, View } from 'react-native';
 
-import { Avatar, Button, Card, CardTitle, Footnote, Gradient, Icon, Muted, Pill, Row, Screen, TextBox } from '@/components/engram';
+import { Avatar, Button, Card, CardTitle, Footnote, Gradient, Icon, Muted, Pill, Row, Screen, TextBox, goBack } from '@/components/engram';
 import { C } from '@/constants/engram';
 import { DEMO_USER } from '@/constants/demo';
 
@@ -59,9 +58,9 @@ export default function EditProfileScreen() {
       </View>
 
       <Row gap={14} style={{ marginTop: 24 }}>
-        <Button label="Cancel" variant="secondary" onPress={() => router.back()} style={{ flex: 1 }} />
+        <Button label="Cancel" variant="secondary" onPress={() => goBack('/profile')} style={{ flex: 1 }} />
         {/* TODO: PATCH the profile on the backend */}
-        <Button label="Save Changes" onPress={() => router.back()} style={{ flex: 1 }} />
+        <Button label="Save Changes" onPress={() => goBack('/profile')} style={{ flex: 1 }} />
       </Row>
       <Footnote>Your profile details are kept private.</Footnote>
     </Screen>
