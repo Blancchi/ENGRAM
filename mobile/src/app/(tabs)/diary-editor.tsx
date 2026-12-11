@@ -3,6 +3,7 @@ import { useState } from 'react';
 import { Text, TextInput, View } from 'react-native';
 
 import { Button, ErrorCard, ListRow, Row, Screen, Segmented, TextBox, s, goBack } from '@/components/engram';
+import { DisclaimerDetailsModal, LegalDisclaimerCard } from '@/components/engram/disclaimer';
 import { C } from '@/constants/engram';
 
 export default function DiaryEditorScreen() {
@@ -14,6 +15,8 @@ export default function DiaryEditorScreen() {
   const [date, setDate] = useState('Nov 27, 2026');
   const [category, setCategory] = useState('Personal');
   const [story, setStory] = useState('');
+  const [disclaimerOpen, setDisclaimerOpen] = useState(false);
+  const isLetter = kind === 'Letter';
 
   const saveDraft = () => {
     // TODO: save the original entry through the backend (append-only); on failure call setSaveError(true)
@@ -24,6 +27,8 @@ export default function DiaryEditorScreen() {
   return (
     <Screen title="Diary / Letter Editor" subtitle="Capture your thoughts in your own words.">
       <Segmented options={['Diary Entry', 'Letter']} value={kind} onChange={setKind} />
+      {/* Letters are the Letter of Wishes: always remind the user it is not a legal will. */}
+      {isLetter ? <LegalDisclaimerCard onViewDetails={() => setDisclaimerOpen(true)} /> : null}
       <TextBox label="Title" placeholder="A day worth remembering" value={title} onChangeText={setTitle} />
 
       <Text style={[s.label, { marginTop: 8 }]}>Date &amp; category</Text>
@@ -59,6 +64,8 @@ export default function DiaryEditorScreen() {
         <Button label="Save draft" variant="secondary" onPress={saveDraft} style={{ flex: 1 }} />
         <Button label="Continue to Writing Modes" size="md" href="/writing-modes" style={{ flex: 1 }} />
       </Row>
+
+      <DisclaimerDetailsModal visible={disclaimerOpen} onClose={() => setDisclaimerOpen(false)} />
     </Screen>
   );
 }

@@ -24,7 +24,8 @@ export default function LoginScreen() {
       <AuthInput placeholder="Password" value={password} onChangeText={setPassword} secureTextEntry />
       <View style={{ height: 8 }} />
       {/* TODO: call the backend login endpoint, store the session token */}
-      <AuthButton label="Log in" onPress={() => router.replace('/home')} />
+      {/* After a successful log in the user acknowledges the Letter of Wishes disclaimer, then reaches Home. */}
+      <AuthButton label="Log in" onPress={() => router.replace('/disclaimer')} />
       <View style={{ height: 8 }} />
       {/* TODO: Google sign-in */}
       <AuthButton label="Continue with Google" variant="outline" right={<GoogleMark />} />
