@@ -251,6 +251,7 @@ export function AuthButton({
   return (
     <Pressable
       accessibilityRole="button"
+      accessibilityState={{ disabled: Boolean(disabled) }}
       disabled={disabled}
       onPress={onPress}
       style={({ pressed }) => [pressed && s.pressed, disabled && { opacity: 0.45 }]}>
