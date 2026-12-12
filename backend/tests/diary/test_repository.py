@@ -385,6 +385,9 @@ def test_append_onto_tampered_chain_raises_tamper_detected(
             append_entry(fresh, title="New", content="Should not be stored.", appended_at=NOW)
     assert (excinfo.value.verification.first_invalid_seq, excinfo.value.verification.reason) == (
         first_invalid_seq, reason)
+    message = str(excinfo.value)
+    assert f"at entry {first_invalid_seq} " in message
+    assert f"({reason})" in message
     assert row_count(engine) == before_count
     assert all_hashes(engine) == before_hashes
 
