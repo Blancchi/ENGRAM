@@ -152,7 +152,17 @@ export default function SettingsScreen() {
             </View>
           </View>
         ))}
-        <Text style={styles.aboutVersion}>App version 1.0.0</Text>
+        {/* Hidden developer entry (dev builds only): long-press the version to open the
+            backend connection screen. Not shown or reachable in release builds. */}
+        <Pressable
+          disabled={!__DEV__}
+          delayLongPress={1500}
+          onLongPress={() => {
+            setAboutOpen(false);
+            go('/dev-connection');
+          }}>
+          <Text style={styles.aboutVersion}>App version 1.0.0</Text>
+        </Pressable>
       </SheetModal>
     </Screen>
   );

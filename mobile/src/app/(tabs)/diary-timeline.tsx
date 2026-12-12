@@ -1,51 +1,45 @@
-import { useLocalSearchParams } from 'expo-router';
-import { useMemo, useState } from 'react';
-import { StyleSheet, TextInput, View } from 'react-native';
+import { useFocusEffect, useLocalSearchParams } from 'expo-router';
+import { useCallback, useMemo, useState } from 'react';
+import { ActivityIndicator, StyleSheet, TextInput, View } from 'react-native';
 
 import { Button, ChipGroup, ErrorCard, Footnote, Icon, MemoryCard, Muted, Screen } from '@/components/engram';
+import { C } from '@/constants/engram';
+import { useApiRequest } from '@/hooks/use-api';
+import { entryPreview, formatTimestamp, listEntries, WRITING_MODES, writingModeLabel } from '@/services/api';
 
-const FILTERS = ['All', 'Personal', 'Family', 'Reflections'] as const;
-
-// Fictional sample entries until the backend list endpoint exists.
-const ENTRIES = [
-  {
-    id: 1,
-    title: 'A quiet Sunday afternoon',
-    date: 'Nov 22, 2026   7:01 PM',
-    category: 'Personal',
-    preview: 'Spent the afternoon remembering the little moments that made this week meaningful.',
-  },
-  {
-    id: 2,
-    title: 'My favorite family tradition',
-    date: 'Nov 18, 2026   8:59 PM',
-    category: 'Family',
-    preview: 'A small tradition that reminds me why being together matters.',
-  },
-  {
-    id: 3,
-    title: 'A lesson from today',
-    date: 'Nov 12, 2026   12:36 AM',
-    category: 'Reflections',
-    preview: 'Some difficult moments can still become lessons worth passing on.',
-  },
-];
+// The backend has no categories yet, so the chips filter by writing mode.
+const FILTERS = ['All', ...WRITING_MODES.map((m) => m.label)] as const;
 
 export default function DiaryTimelineScreen() {
-  // `?state=error` previews the load-failure state until the backend is connected.
+  // `?state=error` still previews the load-failure state for design review.
   const params = useLocalSearchParams<{ state?: string }>();
-  const [failed, setFailed] = useState(params.state === 'error');
   const [query, setQuery] = useState('');
   const [filter, setFilter] = useState<string>('All');
+  const { state, run } = useApiRequest(listEntries);
+
+  // Tab screens stay mounted: reload whenever the timeline is shown (e.g. after saving).
+  useFocusEffect(
+    useCallback(() => {
+      void run();
+    }, [run]),
+  );
 
   const visible = useMemo(() => {
     const q = query.trim().toLowerCase();
-    return ENTRIES.filter(
-      (e) =>
-        (filter === 'All' || e.category === filter) &&
-        (!q || `${e.title} ${e.preview} ${e.date}`.toLowerCase().includes(q)),
-    );
-  }, [query, filter]);
+    // Newest first (the backend returns chain order, oldest first).
+    return [...(state.data ?? [])]
+      .reverse()
+      .filter(
+        (e) =>
+          (filter === 'All' || writingModeLabel(e.writing_mode) === filter) &&
+          (!q || `${e.title} ${e.content} ${formatTimestamp(e.created_at)}`.toLowerCase().includes(q)),
+      );
+  }, [state.data, query, filter]);
+
+  const failed = state.status === 'error' || params.state === 'error';
+  // 'idle' = focus effect has not started the first load yet; don't flash "No entries yet".
+  const loadingFirst = (state.status === 'idle' || state.status === 'loading') && !state.data;
+  const total = state.data?.length ?? 0;
 
   return (
     <Screen title="Diary Timeline" subtitle="Browse and revisit your saved memories.">
@@ -65,23 +59,38 @@ export default function DiaryTimelineScreen() {
 
       {failed ? (
         <>
-          <ErrorCard centered title="Unable to load entries" message={'Your entries could not be retrieved.\n\n\nPlease try again.'} />
-          {/* TODO: re-fetch entries from the backend */}
-          <Button label="Try Again" icon="refresh" onPress={() => setFailed(false)} style={{ marginHorizontal: 40, marginTop: 20 }} />
+          <ErrorCard
+            centered
+            title="Unable to load entries"
+            message={state.status === 'error' ? state.error : 'Your entries could not be retrieved.\n\nPlease try again.'}
+          />
+          <Button label="Try Again" icon="refresh" onPress={() => void run()} style={{ marginHorizontal: 40, marginTop: 20 }} />
         </>
+      ) : loadingFirst ? (
+        <View style={{ paddingVertical: 40, alignItems: 'center', gap: 12 }}>
+          <ActivityIndicator size="large" color={C.cyan} />
+          <Muted>Loading your entries…</Muted>
+        </View>
       ) : (
         <>
           {visible.map((e, i) => (
             <MemoryCard
-              key={e.id}
+              key={e.append_seq}
               highlight={i === 0}
               title={e.title}
-              meta={`${e.date} • ${e.category}`}
-              preview={e.preview}
-              href="/entry-details"
+              meta={`${formatTimestamp(e.created_at)} • ${writingModeLabel(e.writing_mode)}`}
+              preview={entryPreview(e.content)}
+              href={{ pathname: '/entry-details', params: { seq: String(e.append_seq) } }}
             />
           ))}
-          {visible.length === 0 ? <Muted style={{ textAlign: 'center' }}>No memories match your search.</Muted> : null}
+          {total === 0 ? (
+            <>
+              <Muted style={{ textAlign: 'center' }}>No entries yet. Write your first (fictional) memory.</Muted>
+              <Button label="Write an entry" variant="secondary" size="md" href="/diary-editor" />
+            </>
+          ) : visible.length === 0 ? (
+            <Muted style={{ textAlign: 'center' }}>No memories match your search.</Muted>
+          ) : null}
           <Footnote>Your memories, organized in one place.</Footnote>
         </>
       )}

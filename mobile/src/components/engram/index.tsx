@@ -323,9 +323,11 @@ type ButtonProps = {
   icon?: IconName;
   size?: 'md' | 'lg';
   style?: StyleProp<ViewStyle>;
+  /** Dims the button and ignores presses (e.g. while a request is running). */
+  disabled?: boolean;
 };
 
-export function Button({ label, onPress, href, variant = 'primary', icon, size = 'lg', style }: ButtonProps) {
+export function Button({ label, onPress, href, variant = 'primary', icon, size = 'lg', style, disabled = false }: ButtonProps) {
   const handle = () => {
     if (onPress) onPress();
     else if (href) go(href);
@@ -338,7 +340,12 @@ export function Button({ label, onPress, href, variant = 'primary', icon, size =
     </>
   );
   return (
-    <Pressable accessibilityRole="button" onPress={handle} style={({ pressed }) => [pressed && s.pressed, style]}>
+    <Pressable
+      accessibilityRole="button"
+      accessibilityState={{ disabled }}
+      disabled={disabled}
+      onPress={handle}
+      style={({ pressed }) => [pressed && s.pressed, disabled && { opacity: 0.5 }, style]}>
       {variant === 'primary' ? (
         <Gradient style={[s.btn, pad]}>{inner}</Gradient>
       ) : variant === 'outline' ? (

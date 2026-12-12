@@ -30,6 +30,7 @@ const HIDDEN_SCREENS = [
   'diary-timeline',
   'entry-details',
   'authorized-source',
+  'dev-connection',
 ] as const;
 
 export default function TabsLayout() {

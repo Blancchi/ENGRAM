@@ -17,6 +17,8 @@ import {
   type IconName,
 } from '@/components/engram';
 import { C } from '@/constants/engram';
+import { useLatestEntries } from '@/hooks/use-api';
+import { entryPreview, formatTimestamp, writingModeLabel } from '@/services/api';
 import type { Href } from 'expo-router';
 
 function Tile({ icon, color, title, subtitle, href }: { icon: IconName; color: string; title: string; subtitle: string; href: Href }) {
@@ -35,6 +37,9 @@ function Tile({ icon, color, title, subtitle, href }: { icon: IconName; color: s
 }
 
 export default function DiaryScreen() {
+  const { state, latest } = useLatestEntries(2);
+  const newest = latest[0];
+
   return (
     <Screen title="Diary" subtitle="Your stories, thoughts, and memories.">
       <Pressable onPress={() => go('/diary-editor')} style={({ pressed }) => pressed && { opacity: 0.8 }}>
@@ -50,24 +55,35 @@ export default function DiaryScreen() {
       <Eyebrow style={{ marginTop: 8 }}>Your diary</Eyebrow>
       <Row gap={14}>
         <Tile icon="doc" color={C.cyan} title="Diary Timeline" subtitle="Browse all memories" href="/diary-timeline" />
-        <Tile icon="copy" color={C.violet} title="Entry Details" subtitle="Review a saved entry" href="/entry-details" />
+        <Tile
+          icon="copy"
+          color={C.violet}
+          title="Entry Details"
+          subtitle={newest ? 'Open your latest entry' : 'Review a saved entry'}
+          href={newest ? { pathname: '/entry-details', params: { seq: String(newest.append_seq) } } : '/entry-details'}
+        />
       </Row>
 
       <SectionHeader action={{ label: 'View all', href: '/diary-timeline' }}>Recent memories</SectionHeader>
-      {/* TODO: load recent entries from the backend */}
-      <MemoryCard
-        highlight
-        title="A quiet Sunday afternoon"
-        meta="Nov 22, 2026 • Personal"
-        preview="Spent the afternoon remembering the little moments that made this week meaningful."
-        href="/entry-details"
-      />
-      <MemoryCard
-        title="My favorite family tradition"
-        meta="Nov 18, 2026 • Family"
-        preview="Today I wrote about an old tradition and why I want my family to remember it."
-        href="/entry-details"
-      />
+      {latest.map((e, i) => (
+        <MemoryCard
+          key={e.append_seq}
+          highlight={i === 0}
+          title={e.title}
+          meta={`${formatTimestamp(e.created_at)} • ${writingModeLabel(e.writing_mode)}`}
+          preview={entryPreview(e.content)}
+          href={{ pathname: '/entry-details', params: { seq: String(e.append_seq) } }}
+        />
+      ))}
+      {latest.length === 0 ? (
+        <Muted style={{ textAlign: 'center' }}>
+          {state.status === 'error'
+            ? 'Your recent memories will appear here once you are connected.'
+            : state.status === 'success'
+              ? 'No memories yet. Write your first one above.'
+              : 'Loading your recent memories…'}
+        </Muted>
+      ) : null}
 
       <ListCard
         icon="edit"

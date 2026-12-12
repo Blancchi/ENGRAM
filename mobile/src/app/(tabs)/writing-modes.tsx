@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { Pressable, Text, View } from 'react-native';
 
-import { Button, Footnote, Icon, IconBadge, Muted, Notice, Screen, s, type IconName } from '@/components/engram';
+import { Button, Footnote, goBack, Icon, IconBadge, Muted, Notice, Screen, s, type IconName } from '@/components/engram';
 import { C } from '@/constants/engram';
 
 const MODES: { id: string; icon: IconName; description: string; tag: string; tint: string }[] = [
@@ -61,8 +61,8 @@ export default function WritingModesScreen() {
       <Notice icon="shield" tone="info" title="Your original is always preserved">
         You can compare and choose what to keep.
       </Notice>
-      {/* TODO: apply the chosen mode via the backend; the original entry is stored separately */}
-      <Button label="Continue" href="/entry-details" style={{ marginTop: 24 }} />
+      {/* The mode is chosen per entry in the Diary Editor and saved with it; this screen explains the modes. */}
+      <Button label="Back to editor" onPress={() => goBack('/diary-editor')} style={{ marginTop: 24 }} />
       <Footnote>You are always in control of your words.</Footnote>
     </Screen>
   );

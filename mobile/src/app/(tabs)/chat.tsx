@@ -3,15 +3,37 @@ import { Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
 
 import { BotAvatar, Eyebrow, Gradient, Icon, ListCard, Pill, Screen, SectionHeader } from '@/components/engram';
 import { C } from '@/constants/engram';
+import { formatTimestamp } from '@/services/api';
 
 type Source = { title: string; date: string };
-type Message = { id: number; role: 'user' | 'assistant'; text: string; checked?: boolean; sources?: Source[] };
-
-const INTRO: Message = {
-  id: 0,
-  role: 'assistant',
-  text: 'I can help you explore memories saved in your diary. I’ll use only entries you are authorized to access and show their sources.',
+type Message = {
+  id: number;
+  role: 'user' | 'assistant';
+  text: string;
+  /** When the message was sent or received (ISO 8601). Shown on every message. */
+  sentAt: string;
+  checked?: boolean;
+  sources?: Source[];
 };
+
+/** A fresh greeting, stamped with the time the conversation starts. */
+function makeIntro(): Message {
+  return {
+    id: 0,
+    role: 'assistant',
+    text: 'I can help you explore memories saved in your diary. I’ll use only entries you are authorized to access and show their sources.',
+    sentAt: new Date().toISOString(),
+  };
+}
+
+/** "Dec 12, 2026 · 10:40 PM" under each message. */
+function MessageTime({ sentAt, align = 'left' }: { sentAt: string; align?: 'left' | 'right' }) {
+  return (
+    <Text accessibilityLabel={`Sent ${formatTimestamp(sentAt)}`} style={[styles.time, { textAlign: align }, align === 'right' && { color: '#B4BAE0' }]}>
+      {formatTimestamp(sentAt)}
+    </Text>
+  );
+}
 
 const SUGGESTIONS = ['What were my goals this year?', 'What lessons did I save?'];
 
@@ -25,6 +47,7 @@ function AssistantBubble({ message }: { message: Message }) {
         <View style={{ marginTop: 8 }}>
           <Pill tone="cyan" label={message.id === 0 ? 'Memory-aware chat' : 'Access-checked answer'} />
         </View>
+        <MessageTime sentAt={message.sentAt} />
       </View>
     </View>
   );
@@ -32,19 +55,22 @@ function AssistantBubble({ message }: { message: Message }) {
 
 export default function ChatScreen() {
   const [input, setInput] = useState('');
-  const [messages, setMessages] = useState<Message[]>([INTRO]);
+  const [messages, setMessages] = useState<Message[]>(() => [makeIntro()]);
 
   const send = (raw = input) => {
     const text = raw.trim();
     if (!text) return;
     // TODO: send `text` to the backend AI Memory Assistant. The backend authorizes entries
     // first; only the access-checked answer and its dated sources come back here.
+    // TODO: when the assistant is connected, stamp the reply with the time it actually arrives.
+    const now = new Date().toISOString();
     setMessages((m) => [
       ...m,
-      { id: m.length, role: 'user', text },
+      { id: m.length, role: 'user', text, sentAt: now },
       {
         id: m.length + 1,
         role: 'assistant',
+        sentAt: now,
         text: 'The AI Memory Assistant is not connected yet. Once it is, answers will cite only entries you are authorized to access.',
         sources: [],
       },
@@ -81,7 +107,7 @@ export default function ChatScreen() {
         </View>
       }>
       <View style={styles.convBar}>
-        <Pressable onPress={() => setMessages([INTRO])} style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
+        <Pressable onPress={() => setMessages([makeIntro()])} style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
           <Icon name="plus" size={18} color={C.textSoft} />
           <Text style={{ color: C.textSoft, fontSize: 14 }}>New conversation</Text>
         </Pressable>
@@ -95,6 +121,7 @@ export default function ChatScreen() {
         m.role === 'user' ? (
           <View key={m.id} style={styles.userBubble}>
             <Text style={styles.msgUser}>{m.text}</Text>
+            <MessageTime sentAt={m.sentAt} align="right" />
           </View>
         ) : (
           <AssistantBubble key={m.id} message={m} />
@@ -159,6 +186,7 @@ const styles = StyleSheet.create({
   },
   who: { color: '#FFFFFF', fontWeight: '700', fontSize: 14 },
   msg: { color: C.textMuted, fontSize: 14, lineHeight: 24 },
+  time: { color: C.textDim, fontSize: 11, marginTop: 6 },
   suggestion: { borderWidth: 1, borderColor: C.cardBorder, backgroundColor: C.card, borderRadius: 14, padding: 16 },
   suggestionText: { color: C.textMuted, fontSize: 14 },
   composerWrap: { paddingHorizontal: 20, paddingTop: 8, paddingBottom: 40, backgroundColor: 'transparent' },
