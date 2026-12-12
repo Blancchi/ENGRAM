@@ -19,6 +19,7 @@ from app.diary.models import WRITING_MODES, AppendOnlyViolation, DiaryEntry
 from app.diary.repository import (
     AppendConflictError,
     ChainIntegrityError,
+    TamperDetected,
     UncommittedChangesError,
     append_entry,
     get_entry,
@@ -36,6 +37,7 @@ __all__ = [
     "ChainVerification",
     "Checkpoint",
     "DiaryEntry",
+    "TamperDetected",
     "UncommittedChangesError",
     "append_entry",
     "compute_entry_hash",

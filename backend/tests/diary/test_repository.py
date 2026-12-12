@@ -23,6 +23,7 @@ from app.diary import (
     ChainIntegrityError,
     Checkpoint,
     DiaryEntry,
+    TamperDetected,
     UncommittedChangesError,
     append_entry,
     compute_entry_hash,
@@ -354,6 +355,36 @@ def test_append_onto_tampered_chain_is_refused_and_writes_nothing(engine: Engine
         with pytest.raises(ChainIntegrityError) as excinfo:
             append_entry(fresh, title="New", content="Should not be stored.", appended_at=NOW)
     assert excinfo.value.verification.first_invalid_seq == 2
+    assert row_count(engine) == before_count
+    assert all_hashes(engine) == before_hashes
+
+
+def test_tamper_detected_is_a_chain_integrity_error() -> None:
+    assert issubclass(TamperDetected, ChainIntegrityError)
+
+
+@pytest.mark.parametrize(
+    ("tamper_sql", "first_invalid_seq", "reason"),
+    [
+        ("UPDATE diary_entries SET content = 'tampered' WHERE append_seq = 2", 2, "hash_mismatch"),
+        ("DELETE FROM diary_entries WHERE append_seq = 2", 3, "sequence_mismatch"),
+    ],
+    ids=["modified-entry", "deleted-middle-entry"],
+)
+def test_append_onto_tampered_chain_raises_tamper_detected(
+    engine: Engine, session: Session, tamper_sql: str, first_invalid_seq: int, reason: str
+) -> None:
+    add(session, 3)
+    drop_triggers(engine)
+    with engine.begin() as conn:
+        conn.execute(text(tamper_sql))
+    before_count, before_hashes = row_count(engine), all_hashes(engine)
+
+    with Session(engine) as fresh:
+        with pytest.raises(TamperDetected) as excinfo:
+            append_entry(fresh, title="New", content="Should not be stored.", appended_at=NOW)
+    assert (excinfo.value.verification.first_invalid_seq, excinfo.value.verification.reason) == (
+        first_invalid_seq, reason)
     assert row_count(engine) == before_count
     assert all_hashes(engine) == before_hashes
 

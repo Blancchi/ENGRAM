@@ -29,6 +29,16 @@ class ChainIntegrityError(RuntimeError):
         self.verification = verification
 
 
+class TamperDetected(ChainIntegrityError):
+    """Tamper evidence: the stored chain no longer matches its hashes, links or sequence.
+
+    Raised when the stored chain fails verification before an append. It is a
+    subclass of ``ChainIntegrityError``, so existing handlers keep working, and
+    ``.verification`` carries ``first_invalid_seq`` and ``reason``. A hash chain
+    is tamper evidence, not encryption.
+    """
+
+
 class AppendConflictError(RuntimeError):
     """Another append won the race (or the database was busy); nothing was written."""
 
@@ -116,9 +126,10 @@ def append_entry(
     defaults to ``appended_at``, which defaults to the current UTC time.
 
     Raises ``ValueError``/``TypeError`` for invalid input,
-    ``UncommittedChangesError`` as described above, ``ChainIntegrityError``
-    if the stored chain fails verification, and ``AppendConflictError`` if a
-    concurrent append got there first or the database was busy.
+    ``UncommittedChangesError`` as described above, ``TamperDetected`` (a
+    ``ChainIntegrityError``) if the stored chain fails verification, and
+    ``AppendConflictError`` if a concurrent append got there first or the
+    database was busy.
 
     On **every** failure the session is rolled back (any changes it was
     holding are discarded) and nothing is written to the database.
@@ -136,7 +147,7 @@ def append_entry(
         records = _load_chain_records(session)
         verification = verify_chain(records)
         if not verification.valid:
-            raise ChainIntegrityError(verification)
+            raise TamperDetected(verification)
         record = next_record(
             records[-1] if records else None,
             created_at=created,
