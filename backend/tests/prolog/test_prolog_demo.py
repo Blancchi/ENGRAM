@@ -1,8 +1,11 @@
 """Tests for the Task 1.04 Python -> SWI-Prolog demonstration.
 
-These tests are skipped automatically when SWI-Prolog is not installed.
+These tests are opt-in: they run only when ENGRAM_RUN_PROLOG=1 is set and
+SWI-Prolog is installed. By default they are skipped, and swipl is not even
+looked up, so a plain pytest run can never execute it.
 """
 
+import os
 import shutil
 from pathlib import Path
 
@@ -10,9 +13,17 @@ import pytest
 
 from scripts.prolog_demo import DEFAULT_GOAL, DEMO_FILE, find_swipl, run_goal
 
-SWIPL = find_swipl()
+RUN_PROLOG = os.environ.get("ENGRAM_RUN_PROLOG") == "1"
+SWIPL = find_swipl() if RUN_PROLOG else None
 
-pytestmark = pytest.mark.skipif(SWIPL is None, reason="SWI-Prolog (swipl) is not installed")
+pytestmark = [
+    pytest.mark.skipif(
+        not RUN_PROLOG, reason="Prolog tests are opt-in: set ENGRAM_RUN_PROLOG=1 to run them"
+    ),
+    pytest.mark.skipif(
+        RUN_PROLOG and SWIPL is None, reason="SWI-Prolog (swipl) is not installed"
+    ),
+]
 
 
 def test_demo_goal_succeeds() -> None:

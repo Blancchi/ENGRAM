@@ -78,5 +78,7 @@ def test_committed_data_does_not_leak_between_databases(tmp_path: Path) -> None:
         second.dispose()
 
 
-def test_no_models_are_registered_yet() -> None:
-    assert Base.metadata.tables == {}
+def test_only_the_diary_entries_table_is_registered() -> None:
+    import app.diary  # noqa: F401  (registers its model explicitly, independent of import order)
+
+    assert set(Base.metadata.tables) == {"diary_entries"}
