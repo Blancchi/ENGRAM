@@ -1,9 +1,7 @@
 /**
  * Development diary endpoints (backend Kaneo Task 2.05, `/dev/entries`).
  *
- * PROVISIONAL CONTRACT: these types mirror the backend branch
- * `feat/2.05-hash-chain` (app/diary/schemas.py). Update them when the final
- * endpoint documentation arrives.
+ * These types mirror backend/app/diary/schemas.py. Update them together.
  *
  * Fictional data only. Entries are append-only: there is no update or delete.
  */
@@ -19,12 +17,12 @@ export const WRITING_MODES: readonly { value: WritingMode; label: string; descri
   {
     value: 'light_fix',
     label: 'Light Fix',
-    description: 'Saved exactly as you wrote it. Suggested spelling and punctuation fixes are shown separately.',
+    description: 'Saved exactly as you wrote it. Suggested fixes for common typos, capitals and spacing are shown separately.',
   },
   {
     value: 'review',
     label: 'Review',
-    description: 'Saved exactly as you wrote it and marked for review.',
+    description: 'Saved exactly as you wrote it and marked for review. No suggestions are generated yet.',
   },
 ];
 

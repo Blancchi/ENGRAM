@@ -6,10 +6,9 @@ import { Button, ErrorCard, InfoRow, Muted, Notice, Row, Screen, TextBox, s } fr
 import { C } from '@/constants/engram';
 import { useApiSettings } from '@/hooks/use-api';
 import {
-  ApiError,
   checkHealth,
   clearDevKey,
-  errorMessage,
+  developerMessage,
   isValidBaseUrl,
   listEntries,
   setBaseUrl,
@@ -18,14 +17,6 @@ import {
 } from '@/services/api';
 
 type Status = { tone: 'ok' | 'error'; title: string; message: string } | null;
-
-/** Developer-facing error text: the user-facing message plus the error kind and HTTP status. */
-function devError(error: unknown): string {
-  if (error instanceof ApiError) {
-    return `${error.message}\n[${error.kind}${error.status ? ` · HTTP ${error.status}` : ''}]`;
-  }
-  return errorMessage(error);
-}
 
 /**
  * HIDDEN DEVELOPER SCREEN (dev builds only).
@@ -64,7 +55,7 @@ function DevConnection() {
         message: `Dev diary API reachable. ${entries.length} entr${entries.length === 1 ? 'y' : 'ies'} stored.`,
       });
     } catch (error) {
-      setStatus({ tone: 'error', title: 'Connection failed', message: devError(error) });
+      setStatus({ tone: 'error', title: 'Connection failed', message: developerMessage(error) });
     } finally {
       setBusy(false);
     }
@@ -89,7 +80,7 @@ function DevConnection() {
             },
       );
     } catch (error) {
-      setStatus({ tone: 'error', title: 'Verification failed', message: devError(error) });
+      setStatus({ tone: 'error', title: 'Verification failed', message: developerMessage(error) });
     } finally {
       setBusy(false);
     }

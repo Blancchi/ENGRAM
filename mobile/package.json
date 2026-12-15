@@ -40,7 +40,9 @@
     "android": "expo start --android",
     "ios": "expo start --ios",
     "web": "expo start --web",
-    "lint": "expo lint"
+    "lint": "expo lint",
+    "test:api": "node --import ./tests/resolve-ts.mjs --test tests/api.test.mjs",
+    "test:api:live": "node --import ./tests/resolve-ts.mjs --test tests/api.live.test.mjs"
   },
   "private": true
 }

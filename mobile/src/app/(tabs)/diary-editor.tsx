@@ -1,5 +1,5 @@
 import { router, useLocalSearchParams } from 'expo-router';
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { Text, TextInput, View } from 'react-native';
 
 import { Button, ChipGroup, ErrorCard, ListRow, Muted, Notice, Screen, Segmented, TextBox, s } from '@/components/engram';
@@ -23,6 +23,9 @@ export default function DiaryEditorScreen() {
   const [story, setStory] = useState('');
   const [mode, setMode] = useState<WritingMode>('verbatim');
   const [saving, setSaving] = useState(false);
+  // Synchronous guard: `saving` only updates on the next render, so two fast taps could both
+  // pass it. Entries are append-only, so a duplicate save would be permanent.
+  const savingRef = useRef(false);
   const [disclaimerOpen, setDisclaimerOpen] = useState(false);
   const isLetter = kind === 'Letter';
   const modeInfo = WRITING_MODES.find((m) => m.value === mode) ?? WRITING_MODES[0];
@@ -37,11 +40,13 @@ export default function DiaryEditorScreen() {
   };
 
   const save = async () => {
+    if (savingRef.current) return;
     const problem = validate();
     if (problem) {
       setSaveError(problem);
       return;
     }
+    savingRef.current = true;
     setSaving(true);
     setSaveError(null);
     try {
@@ -61,6 +66,7 @@ export default function DiaryEditorScreen() {
     } catch (error) {
       setSaveError(errorMessage(error));
     } finally {
+      savingRef.current = false;
       setSaving(false);
     }
   };

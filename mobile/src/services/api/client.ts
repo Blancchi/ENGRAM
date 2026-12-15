@@ -13,6 +13,25 @@ import { getApiSettings, isValidBaseUrl } from './settings';
 export const DEV_KEY_HEADER = 'X-ENGRAM-Dev-Key';
 export const DEFAULT_TIMEOUT_MS = 15_000;
 
+/** Shown to users. Never mention keys, the backend or the Developer screen here. */
+const MESSAGES = {
+  unavailable: 'We cannot connect right now. Please try again later.',
+  network: 'We cannot connect right now. Check your Wi-Fi connection and try again.',
+  timeout: 'This is taking too long. Please try again.',
+  // The server may have stored an append-only entry before the reply was lost.
+  saveTimeout:
+    'This is taking too long. Your entry may already be saved. Check the Diary Timeline before saving again.',
+};
+
+/** Shown only on the hidden Developer screen (see `developerMessage`). */
+const DEV_HINTS = {
+  noUrl: 'Server address not set. Enter it on the Developer screen.',
+  noKey: 'Connection key not entered. Enter it on the Developer screen.',
+  badKey: 'Connection key not accepted. Re-enter it on the Developer screen.',
+  network:
+    'Cannot reach the server. Check that the backend is running and that your phone and computer are on the same Wi-Fi.',
+};
+
 export type ApiErrorKind =
   | 'config' // no backend URL or no development key entered
   | 'network' // server unreachable (wrong IP, server stopped, different Wi-Fi)
@@ -27,12 +46,15 @@ export type ApiErrorKind =
 export class ApiError extends Error {
   readonly kind: ApiErrorKind;
   readonly status?: number;
+  /** Technical explanation for the Developer screen. Never show it to users. */
+  readonly devHint?: string;
 
-  constructor(kind: ApiErrorKind, message: string, status?: number) {
+  constructor(kind: ApiErrorKind, message: string, status?: number, devHint?: string) {
     super(message);
     this.name = 'ApiError';
     this.kind = kind;
     this.status = status;
+    this.devHint = devHint;
   }
 }
 
@@ -40,6 +62,12 @@ export class ApiError extends Error {
 export function errorMessage(error: unknown): string {
   if (error instanceof ApiError) return error.message;
   return 'Something went wrong. Please try again.';
+}
+
+/** Developer-facing text: the technical hint plus the error kind and HTTP status. */
+export function developerMessage(error: unknown): string {
+  if (!(error instanceof ApiError)) return errorMessage(error);
+  return `${error.devHint ?? error.message}\n[${error.kind}${error.status ? ` · HTTP ${error.status}` : ''}]`;
 }
 
 type RequestOptions = {
@@ -74,7 +102,7 @@ export function describeDetail(detail: unknown): string | null {
 function errorForStatus(status: number, detail: string | null): ApiError {
   switch (status) {
     case 401:
-      return new ApiError('unauthorized', 'The server refused the request. Please try again later.', status);
+      return new ApiError('unauthorized', MESSAGES.unavailable, status, DEV_HINTS.badKey);
     case 404:
       // The disabled dev API answers every route with FastAPI's generic "Not Found".
       return detail && detail !== 'Not Found'
@@ -101,10 +129,10 @@ export async function apiRequest<T>(path: string, options: RequestOptions = {}):
   const { baseUrl, devKey } = getApiSettings();
 
   if (!baseUrl || !isValidBaseUrl(baseUrl)) {
-    throw new ApiError('config', 'The app is not connected to the server yet.');
+    throw new ApiError('config', MESSAGES.unavailable, undefined, DEV_HINTS.noUrl);
   }
   if (requireDevKey && !devKey) {
-    throw new ApiError('config', 'The app is not connected to the server yet.');
+    throw new ApiError('config', MESSAGES.unavailable, undefined, DEV_HINTS.noKey);
   }
 
   const params = Object.entries(query ?? {})
@@ -130,12 +158,9 @@ export async function apiRequest<T>(path: string, options: RequestOptions = {}):
     });
   } catch {
     if (controller.signal.aborted) {
-      throw new ApiError('timeout', 'The server took too long to respond. Please try again.');
+      throw new ApiError('timeout', method === 'POST' ? MESSAGES.saveTimeout : MESSAGES.timeout);
     }
-    throw new ApiError(
-      'network',
-      'Cannot reach the server. Check your internet connection and try again.',
-    );
+    throw new ApiError('network', MESSAGES.network, undefined, DEV_HINTS.network);
   } finally {
     clearTimeout(timer);
   }
