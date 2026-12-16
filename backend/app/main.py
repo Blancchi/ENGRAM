@@ -4,6 +4,7 @@ from contextlib import asynccontextmanager
 
 from fastapi import FastAPI
 
+from app.assistant.router import router as assistant_router
 from app.database import Base, get_engine
 from app.diary.router import dev_api_enabled
 from app.diary.router import router as diary_router
@@ -35,6 +36,9 @@ app = FastAPI(
 # was started with ENGRAM_ENV=development and a valid ENGRAM_DEV_API_KEY, and
 # both are still set. It appears in /docs only when enabled at start-up.
 app.include_router(diary_router, include_in_schema=dev_api_enabled())
+
+# Development-only AI assistant: same gate, fictional demo memories only.
+app.include_router(assistant_router, include_in_schema=dev_api_enabled())
 
 
 @app.get("/health", tags=["Health"])
