@@ -26,6 +26,7 @@ export function guessDefaultBaseUrl(): string {
 
 if (!getApiSettings().baseUrl) setBaseUrl(guessDefaultBaseUrl());
 
+export * from './assistant';
 export * from './client';
 export * from './diary';
 export * from './settings';

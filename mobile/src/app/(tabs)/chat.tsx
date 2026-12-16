@@ -1,19 +1,20 @@
-import { useState } from 'react';
-import { Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
+import { Fragment, useRef, useState } from 'react';
+import { ActivityIndicator, Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
 
-import { BotAvatar, Eyebrow, Gradient, Icon, ListCard, Pill, Screen, SectionHeader } from '@/components/engram';
+import { BotAvatar, ErrorCard, Eyebrow, Gradient, Icon, ListCard, Pill, Screen, SectionHeader } from '@/components/engram';
 import { C } from '@/constants/engram';
-import { formatTimestamp } from '@/services/api';
+import { askAssistant, errorMessage, formatTimestamp, MAX_QUESTION_LENGTH, type AssistantAnswer } from '@/services/api';
 
-type Source = { title: string; date: string };
 type Message = {
   id: number;
   role: 'user' | 'assistant';
   text: string;
   /** When the message was sent or received (ISO 8601). Shown on every message. */
   sentAt: string;
-  checked?: boolean;
-  sources?: Source[];
+  /** The backend's own result. Set only on answers, not on the greeting. */
+  status?: AssistantAnswer['status'];
+  /** Demo memories that support the answer. Empty when none were found. */
+  sources?: AssistantAnswer['sources'];
 };
 
 /** A fresh greeting, stamped with the time the conversation starts. */
@@ -21,7 +22,7 @@ function makeIntro(): Message {
   return {
     id: 0,
     role: 'assistant',
-    text: 'I can help you explore memories saved in your diary. I’ll use only entries you are authorized to access and show their sources.',
+    text: 'I can answer questions about a small set of fictional demo memories and show the sources. Questions go to an online AI service, so please don’t include personal details.',
     sentAt: new Date().toISOString(),
   };
 }
@@ -35,7 +36,17 @@ function MessageTime({ sentAt, align = 'left' }: { sentAt: string; align?: 'left
   );
 }
 
-const SUGGESTIONS = ['What were my goals this year?', 'What lessons did I save?'];
+/** Each can be answered from the backend's demo memories. */
+const SUGGESTIONS = [
+  'How do I cook the family adobo?',
+  'How does the envelope budget work?',
+  'Where was the Independence Day parade?',
+];
+
+function pillLabel(status: Message['status']): string {
+  if (!status) return 'Demo memories only';
+  return status === 'answered' ? 'Based on demo memories' : 'No matching demo memory';
+}
 
 function AssistantBubble({ message }: { message: Message }) {
   return (
@@ -45,9 +56,25 @@ function AssistantBubble({ message }: { message: Message }) {
         <Text style={styles.who}>ENGRAM</Text>
         <Text style={styles.msg}>{message.text}</Text>
         <View style={{ marginTop: 8 }}>
-          <Pill tone="cyan" label={message.id === 0 ? 'Memory-aware chat' : 'Access-checked answer'} />
+          <Pill tone="cyan" label={pillLabel(message.status)} />
         </View>
         <MessageTime sentAt={message.sentAt} />
+      </View>
+    </View>
+  );
+}
+
+/** Shown while waiting for an answer. */
+function PendingBubble() {
+  return (
+    <View style={styles.assistantRow} accessibilityLiveRegion="polite">
+      <BotAvatar size={50} />
+      <View style={styles.assistantBubble}>
+        <Text style={styles.who}>ENGRAM</Text>
+        <View style={styles.pendingRow}>
+          <ActivityIndicator size="small" color={C.cyan} />
+          <Text style={[styles.msg, { flex: 1 }]}>Looking through the demo memories…</Text>
+        </View>
       </View>
     </View>
   );
@@ -56,29 +83,58 @@ function AssistantBubble({ message }: { message: Message }) {
 export default function ChatScreen() {
   const [input, setInput] = useState('');
   const [messages, setMessages] = useState<Message[]>(() => [makeIntro()]);
+  const [pending, setPending] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  /** Blocks a second send immediately, before `pending` has re-rendered the screen. */
+  const sending = useRef(false);
+  /** Changes with every new conversation, so late replies to an old one are ignored. */
+  const conversation = useRef(0);
 
-  const send = (raw = input) => {
+  const send = async (raw = input) => {
     const text = raw.trim();
-    if (!text) return;
-    // TODO: send `text` to the backend AI Memory Assistant. The backend authorizes entries
-    // first; only the access-checked answer and its dated sources come back here.
-    // TODO: when the assistant is connected, stamp the reply with the time it actually arrives.
-    const now = new Date().toISOString();
-    setMessages((m) => [
-      ...m,
-      { id: m.length, role: 'user', text, sentAt: now },
-      {
-        id: m.length + 1,
-        role: 'assistant',
-        sentAt: now,
-        text: 'The AI Memory Assistant is not connected yet. Once it is, answers will cite only entries you are authorized to access.',
-        sources: [],
-      },
-    ]);
+    if (!text || sending.current) return;
+    if (text.length > MAX_QUESTION_LENGTH) {
+      setError(`Please keep your question to ${MAX_QUESTION_LENGTH} characters or fewer.`);
+      return;
+    }
+    sending.current = true;
+    const current = conversation.current;
+    setPending(true);
+    setError(null);
     setInput('');
+    setMessages((m) => {
+      // A trailing question has no answer because it failed. Replace it, so a retry is not shown twice.
+      const answered = m[m.length - 1].role === 'user' ? m.slice(0, -1) : m;
+      return [...answered, { id: answered.length, role: 'user', text, sentAt: new Date().toISOString() }];
+    });
+    try {
+      const { status, answer, sources } = await askAssistant(text);
+      if (current !== conversation.current) return;
+      setMessages((m) => [
+        ...m,
+        { id: m.length, role: 'assistant', text: answer, status, sources, sentAt: new Date().toISOString() },
+      ]);
+    } catch (e) {
+      if (current !== conversation.current) return;
+      setError(errorMessage(e));
+      // Put the question back so it can be sent again, unless something new was typed.
+      setInput((value) => value || text);
+    } finally {
+      if (current === conversation.current) {
+        sending.current = false;
+        setPending(false);
+      }
+    }
   };
 
-  const latestSources = [...messages].reverse().find((m) => m.sources)?.sources;
+  const startNewConversation = () => {
+    conversation.current += 1;
+    sending.current = false;
+    setPending(false);
+    setError(null);
+    setInput('');
+    setMessages([makeIntro()]);
+  };
 
   return (
     <Screen
@@ -96,9 +152,15 @@ export default function ChatScreen() {
               onChangeText={setInput}
               onSubmitEditing={() => send()}
               returnKeyType="send"
+              maxLength={MAX_QUESTION_LENGTH}
               style={styles.composerInput}
             />
-            <Pressable accessibilityLabel="Send" onPress={() => send()}>
+            <Pressable
+              accessibilityLabel="Send"
+              accessibilityState={{ disabled: pending, busy: pending }}
+              disabled={pending}
+              onPress={() => send()}
+              style={pending && { opacity: 0.5 }}>
               <Gradient style={styles.sendBtn}>
                 <Icon name="send" size={20} color="#FFFFFF" />
               </Gradient>
@@ -107,7 +169,7 @@ export default function ChatScreen() {
         </View>
       }>
       <View style={styles.convBar}>
-        <Pressable onPress={() => setMessages([makeIntro()])} style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
+        <Pressable onPress={startNewConversation} style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
           <Icon name="plus" size={18} color={C.textSoft} />
           <Text style={{ color: C.textSoft, fontSize: 14 }}>New conversation</Text>
         </Pressable>
@@ -124,9 +186,28 @@ export default function ChatScreen() {
             <MessageTime sentAt={m.sentAt} align="right" />
           </View>
         ) : (
-          <AssistantBubble key={m.id} message={m} />
+          <Fragment key={m.id}>
+            <AssistantBubble message={m} />
+            {m.sources?.length ? (
+              <>
+                <SectionHeader action={{ label: `${m.sources.length} ${m.sources.length === 1 ? 'entry' : 'entries'} found` }}>
+                  Demo memory sources
+                </SectionHeader>
+                {m.sources.map((src) => (
+                  <ListCard
+                    key={src.id}
+                    icon="doc"
+                    title={src.title}
+                    subtitle={`${formatTimestamp(src.created_at)}\n“${src.excerpt}”`}
+                  />
+                ))}
+              </>
+            ) : null}
+          </Fragment>
         ),
       )}
+      {pending ? <PendingBubble /> : null}
+      {error ? <ErrorCard title="Unable to answer" message={error} /> : null}
 
       {messages.length === 1 ? (
         <>
@@ -135,15 +216,6 @@ export default function ChatScreen() {
             <Pressable key={q} onPress={() => send(q)} style={styles.suggestion}>
               <Text style={styles.suggestionText}>{q}</Text>
             </Pressable>
-          ))}
-        </>
-      ) : null}
-
-      {latestSources ? (
-        <>
-          <SectionHeader action={{ label: `${latestSources.length} entries found` }}>Authorized sources</SectionHeader>
-          {latestSources.map((src) => (
-            <ListCard key={src.title} icon="doc" title={src.title} subtitle={`${src.date} · Diary entry`} href="/authorized-source" />
           ))}
         </>
       ) : null}
@@ -186,6 +258,7 @@ const styles = StyleSheet.create({
   },
   who: { color: '#FFFFFF', fontWeight: '700', fontSize: 14 },
   msg: { color: C.textMuted, fontSize: 14, lineHeight: 24 },
+  pendingRow: { flexDirection: 'row', alignItems: 'center', gap: 10 },
   time: { color: C.textDim, fontSize: 11, marginTop: 6 },
   suggestion: { borderWidth: 1, borderColor: C.cardBorder, backgroundColor: C.card, borderRadius: 14, padding: 16 },
   suggestionText: { color: C.textMuted, fontSize: 14 },
