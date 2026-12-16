@@ -12,8 +12,9 @@ import { C } from '@/constants/engram';
  * router.push('/add-beneficiary') falls back to the first tab (Home). EngramTabBar only
  * draws the five TABS it lists, so the detail screens never appear in the bar anyway.
  *
- * backBehavior="history" makes Back (BackButton and Android's back button) return to the
- * screen the user came from, instead of always jumping to the first tab.
+ * backBehavior="history" makes goBack() and Android's back button return to the screen the
+ * user came from, instead of always jumping to the first tab. The on-screen BackButton
+ * instead opens the screen named in its label.
  */
 const HIDDEN_SCREENS = [
   'profile',

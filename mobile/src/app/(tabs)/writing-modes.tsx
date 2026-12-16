@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { Pressable, Text, View } from 'react-native';
 
-import { Button, Footnote, goBack, Icon, IconBadge, Muted, Notice, Screen, s, type IconName } from '@/components/engram';
+import { Button, Footnote, Icon, IconBadge, Muted, Notice, Screen, s, type IconName } from '@/components/engram';
 import { C } from '@/constants/engram';
 
 const MODES: { id: string; icon: IconName; description: string; tag: string; tint: string }[] = [
@@ -62,7 +62,7 @@ export default function WritingModesScreen() {
         Light Fix suggestions are shown separately and never replace your words.
       </Notice>
       {/* The mode is chosen per entry in the Diary Editor and saved with it; this screen explains the modes. */}
-      <Button label="Back to editor" onPress={() => goBack('/diary-editor')} style={{ marginTop: 24 }} />
+      <Button label="Back to editor" href="/diary-editor" style={{ marginTop: 24 }} />
       <Footnote>You are always in control of your words.</Footnote>
     </Screen>
   );

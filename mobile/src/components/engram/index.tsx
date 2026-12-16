@@ -33,6 +33,7 @@ export function go(href: Href) {
   router.push(href);
 }
 
+/** Return to the previous screen (Cancel / Save). For a button that names its destination, use BackButton. */
 export function goBack(fallback: Href) {
   if (router.canGoBack()) router.back();
   else router.replace(fallback);
@@ -195,9 +196,10 @@ export function Screen({ title, subtitle, back, titleAside, showProfile = true, 
   );
 }
 
+/** Always opens `href`, because the label names that screen (the previous screen may be another one). */
 export function BackButton({ label, href }: { label: string; href: Href }) {
   return (
-    <Pressable onPress={() => goBack(href)} style={({ pressed }) => [s.backRow, pressed && s.pressed]}>
+    <Pressable onPress={() => router.navigate(href)} style={({ pressed }) => [s.backRow, pressed && s.pressed]}>
       <Icon name="back" size={22} color={C.textMuted} />
       <Text style={s.backLabel}>{label}</Text>
     </Pressable>
