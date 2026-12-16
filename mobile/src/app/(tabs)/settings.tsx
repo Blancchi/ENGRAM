@@ -59,7 +59,7 @@ function SettingRow({
 const ABOUT_ITEMS: { icon: IconName; title: string; text: string }[] = [
   { icon: 'bookmark', title: 'AI DIARY', text: 'Write, reflect, and keep track.' },
   { icon: 'robot', title: 'AI Companion', text: 'Get motivation and support.' },
-  { icon: 'shieldCheck', title: 'Keep Your Memory Safe', text: 'Your data stays private and secure.' },
+  { icon: 'shieldCheck', title: 'Keep Your Memory Safe', text: 'ENGRAM uses hash-chain verification to help detect changes to saved diary entries.' },
 ];
 
 export default function SettingsScreen() {
@@ -81,7 +81,7 @@ export default function SettingsScreen() {
       <View style={styles.listCard}>
         <SettingRow icon="translate" title="Language" subtitle={`Select your language · ${language}`} onPress={() => setLanguageOpen(true)} />
         <SettingRow icon="edit" title="AI Writing Modes" subtitle="Enhance your writing without losing your voice." href="/writing-modes" />
-        <SettingRow icon="memory" title="AI Memory Assistant" subtitle="Answers only from memories you may access." href="/chat" />
+        <SettingRow icon="memory" title="AI Memory Assistant" subtitle="Answers questions using fictional demo memories." href="/chat" />
         <SettingRow
           icon="alert"
           title="Security & Privacy"

@@ -9,17 +9,17 @@ const POINTS: { icon: IconName; title: string; text: string }[] = [
   {
     icon: 'bookOpen',
     title: 'Your memories, organized',
-    text: 'Write entries and letters, organize them by date and category, and ask your AI memory assistant about permitted memories.',
+    text: 'Write and revisit your diary entries, preserve your original words, and explore the AI memory assistant using fictional demo memories.',
   },
   {
     icon: 'shieldCheck',
     title: 'Your privacy, your rules',
-    text: 'Choose what each beneficiary can access. Access is deny-by-default; restricted entries are never shown to the AI.',
+    text: 'ENGRAM is designed to deny access by default. Beneficiary access controls are still in development. The current AI assistant uses fictional demo memories only.',
   },
   {
     icon: 'alert',
     title: 'Not a Legal Will',
-    text: 'ENGRAM stores personal memories, letters, and legacy preferences. It does not create or replace a legally valid will or other formal legal document.',
+    text: 'ENGRAM is designed for personal memories and legacy preferences. It does not create or replace a legally valid will or other formal legal document.',
   },
 ];
 
@@ -33,7 +33,7 @@ export default function WelcomeScreen() {
         <Text style={styles.heading}>
           What is <GradientText text="E.N.G.R.A.M" from={[10, 140, 255]} to={[161, 11, 224]} style={styles.heading} /> ?
         </Text>
-        <Text style={styles.sub}>Your personal AI diary for memories, letters, and reflections.</Text>
+        <Text style={styles.sub}>Your personal AI diary for memories and reflections.</Text>
       </View>
 
       <View style={styles.panel}>
