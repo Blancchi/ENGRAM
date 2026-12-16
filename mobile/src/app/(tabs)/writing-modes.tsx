@@ -5,19 +5,19 @@ import { Button, Footnote, Icon, IconBadge, Muted, Notice, Screen, s, type IconN
 import { C } from '@/constants/engram';
 
 const MODES: { id: string; icon: IconName; description: string; tag: string; tint: string }[] = [
-  { id: 'Verbatim', icon: 'doc', description: 'Keep your writing exactly as it is.', tag: 'No wording changes', tint: C.cyan },
+  { id: 'Verbatim', icon: 'doc', description: 'Saved exactly as you wrote it, with no suggestions.', tag: 'No wording changes', tint: C.cyan },
   {
     id: 'Light Fix',
     icon: 'edit',
-    description: 'Fix spelling and grammar while keeping your tone and meaning.',
-    tag: 'Gentle corrections only',
+    description: 'Suggests fixes for common typos, capitals and spacing. Your original entry is not changed.',
+    tag: 'Suggestions only',
     tint: '#B98CFF',
   },
   {
     id: 'Review',
     icon: 'list',
-    description: 'Get suggestions to improve clarity and flow without changing your story.',
-    tag: 'Suggestions for you to review',
+    description: 'Saved exactly as you wrote it and marked for review. AI suggestions are not available yet.',
+    tag: 'No suggestions yet',
     tint: '#B98CFF',
   },
 ];
@@ -26,7 +26,7 @@ export default function WritingModesScreen() {
   const [mode, setMode] = useState('Verbatim');
 
   return (
-    <Screen title="Writing Modes" subtitle="Choose how AI can assist your writing.">
+    <Screen title="Writing Modes" subtitle="See how each mode handles your writing.">
       <View style={{ gap: 8, marginTop: 8 }}>
         <Text style={[s.sectionTitle, { fontSize: 19 }]}>How would you like ENGRAM to help?</Text>
         <Muted>Choose a writing mode. Your original entry stays safe.</Muted>
@@ -59,10 +59,10 @@ export default function WritingModesScreen() {
       })}
 
       <Notice icon="shield" tone="info" title="Your original is always preserved">
-        You can compare and choose what to keep.
+        Light Fix suggestions are shown separately and never replace your words.
       </Notice>
-      {/* TODO: apply the chosen mode via the backend; the original entry is stored separately */}
-      <Button label="Continue" href="/entry-details" style={{ marginTop: 24 }} />
+      {/* The mode is chosen per entry in the Diary Editor and saved with it; this screen explains the modes. */}
+      <Button label="Back to editor" href="/diary-editor" style={{ marginTop: 24 }} />
       <Footnote>You are always in control of your words.</Footnote>
     </Screen>
   );

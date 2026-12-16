@@ -2,8 +2,13 @@ import { Pressable, View } from 'react-native';
 
 import { Button, Card, CardTitle, go, Icon, IconBadge, ListCard, Muted, Row, Screen, SectionHeader } from '@/components/engram';
 import { C } from '@/constants/engram';
+import { useLatestEntries } from '@/hooks/use-api';
+import { formatTimestamp } from '@/services/api';
 
 export default function HomeScreen() {
+  const { state, latest } = useLatestEntries(1);
+  const newest = latest[0];
+
   return (
     <Screen title="Welcome back!" subtitle="Your memories, thoughts, and plans in one place.">
       <Card highlight style={{ flexDirection: 'row', gap: 16, paddingVertical: 24 }}>
@@ -30,29 +35,27 @@ export default function HomeScreen() {
       />
 
       <SectionHeader action={{ label: 'See all', href: '/diary-timeline' }}>Latest Notes</SectionHeader>
-      {/* TODO: show the newest note from the backend */}
-      <Card style={{ flexDirection: 'row', alignItems: 'center', gap: 16 }}>
+      <Card
+        onPress={newest ? () => go({ pathname: '/entry-details', params: { seq: String(newest.append_seq) } }) : undefined}
+        style={{ flexDirection: 'row', alignItems: 'center', gap: 16 }}>
         <View style={{ width: 44, height: 56, borderRadius: 8, backgroundColor: '#1A2A52', alignItems: 'center', justifyContent: 'center' }}>
           <Icon name="list" size={26} color={C.cyan} />
         </View>
         <View style={{ flex: 1 }}>
-          <CardTitle style={{ fontSize: 16 }}>Ideas to remember</CardTitle>
-          <Muted>Your latest saved note</Muted>
+          <CardTitle style={{ fontSize: 16 }}>
+            {newest ? newest.title : state.status === 'success' ? 'No notes yet' : 'Your latest note'}
+          </CardTitle>
+          <Muted>
+            {newest
+              ? formatTimestamp(newest.created_at)
+              : state.status === 'error'
+                ? 'Appears here once you are connected'
+                : state.status === 'success'
+                  ? 'Write your first memory'
+                  : 'Loading…'}
+          </Muted>
         </View>
-        <Muted>Today</Muted>
-      </Card>
-
-      <SectionHeader action={{ label: 'View all' }}>Tasks</SectionHeader>
-      <Card style={{ paddingBottom: 12 }}>
-        <Row gap={18} style={{ alignItems: 'center' }}>
-          <View style={{ width: 30, height: 30, borderRadius: 15, borderWidth: 2, borderColor: C.cyan }} />
-          <View style={{ flex: 1 }}>
-            <CardTitle style={{ fontSize: 16 }}>Review today&apos;s plans</CardTitle>
-            <Muted>Stay on track with your daily goals.</Muted>
-          </View>
-        </Row>
-        <View style={{ height: 1, backgroundColor: C.cardBorder, marginTop: 10 }} />
-        <Muted style={{ color: C.cyan, fontSize: 13 }}>Your tasks at a glance</Muted>
+        {newest ? <Icon name="chevronRight" size={22} color={C.textMuted} /> : null}
       </Card>
     </Screen>
   );
